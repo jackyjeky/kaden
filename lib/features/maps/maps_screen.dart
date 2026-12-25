@@ -30,6 +30,7 @@ class _MapsScreenState extends ConsumerState<MapsScreen> {
   bool _showRoutes = true;
   bool _onlySaved = false;
   bool _followUser = true;
+  bool _mapReady = false;
   bool _hasSnappedToGps = false;
   ActivityType _sportFilter = ActivityType.run;
   KadenMapStyle _mapStyle = KadenMapStyle.auto;
@@ -54,7 +55,17 @@ class _MapsScreenState extends ConsumerState<MapsScreen> {
     super.dispose();
   }
 
+  void _onMapReady() {
+    _mapReady = true;
+    final pos = ref.read(locationProvider).position;
+    if (pos != null && (!_hasSnappedToGps || _followUser)) {
+      _hasSnappedToGps = true;
+      _safeMove(LatLng(pos.lat, pos.lng), 16.0);
+    }
+  }
+
   void _safeMove(LatLng target, double zoom) {
+    if (!_mapReady) return;
     try {
       _mapController.move(target, zoom);
     } catch (_) {
@@ -167,7 +178,7 @@ class _MapsScreenState extends ConsumerState<MapsScreen> {
 
     // Explicitly snap camera on first real GPS fix & while follow-mode is active.
     ref.listen<GpsLocationState>(locationProvider, (prev, next) {
-      if (next.position != null && (!_hasSnappedToGps || _followUser)) {
+      if (next.position != null && _mapReady && (!_hasSnappedToGps || _followUser)) {
         _hasSnappedToGps = true;
         _safeMove(LatLng(next.position!.lat, next.position!.lng), 16.0);
       }
@@ -212,6 +223,8 @@ class _MapsScreenState extends ConsumerState<MapsScreen> {
           Positioned.fill(
             child: KadenMapView(
               mapController: _mapController,
+              onMapReady: _onMapReady,
+              autoFitBounds: false,
               heatmapRoutes: heatmapRoutes,
               savedRoutePreview: previewPoints,
               livePosition: liveTrackPoint,

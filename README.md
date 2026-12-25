@@ -22,16 +22,16 @@ Built with **Flutter**, **Riverpod 3**, **SQLite**, **OpenStreetMap**, and **fl_
 
 - **Fully offline.** Activities, GPS trackpoints, splits, shoes, routes, and crash-recovery drafts live locally inside SQLite (`kaden.db`).
 - **Zero subscriptions or locked Pro stats.** Grade Adjusted Pace (GAP), Personal Heatmap, Fitness & Freshness (CTL/ATL/TSB), PR detection, and Share Cards are unlocked for everyone.
-- **Zero API keys or tracking.** Free OpenStreetMap & OpenTopoMap tiles (`userAgentPackageName: com.kaden.app`) with no Google Maps SDK, no Mapbox, and no Firebase.
+- **Zero API keys or tracking.** CartoDB Dark Matter / Voyager & OpenTopoMap raster tiles (`userAgentPackageName: com.kaden.app`) with dark fallback tiles, zero `ColorFilter` hacks, no Google Maps SDK, no Mapbox, and no Firebase.
 - **Portable data.** Round-trip `.gpx` 1.1 import/export for activities & routes plus full local JSON backup and restore.
 
 ## Features
 
-- **Feed:** Full-width flat activity cards (`#1C1C20` / `#2C2C32` hairline surfaces, `#FC4C02` Electric Orange accent), tabular 3-column metrics (`Distance | Avg Pace | Time`), edge-to-edge route mini-maps, shoe & PR badges, and quick filter chips (`All`, `Runs`, `Trails`, `PRs`).
-- **Maps (Personal Heatmap & GPX Routes):** Full-screen `flutter_map` with floating pill toggles for glowing `#FC4C02` Personal Heatmap overlays across all local runs, saved GPX route previews, `.gpx` import, and one-tap **Navigate** breadcrumb loading.
-- **Record (Outdoor Live GPS Cockpit):** High-contrast cockpit with live route map, GPS accuracy pill, oversized tabular **Moving Time**, **Distance**, **Current/Avg Pace**, **Elevation**, manual **Lap**, **Auto-Pause**, optional `flutter_tts` per-km audio cues, **Indoor Sim** mode, Android foreground location service (`flutter_foreground_task`) with 10-second crash-recovery auto-save drafts, and a **900ms hold-to-finish Stop ring**.
+- **Home (Activity Feed & Streak):** Pure OLED black feed (`#000000` scaffold, `#161618` cards, `#2A2A2E` hairline borders, `#FC4C02` Electric Orange accent), local **Your streak** week counter with 7-day strip, free local **Year In Sport** recap modal, activity cards with label-on-top tabular 3-column metrics (`Distance | Pace | Time`), and edge-to-edge CartoDB Dark Matter route previews.
+- **Maps (Live GPS Explorer & Heatmap):** Full-screen `flutter_map` centered on your real GPS blue dot, floating search & sport dropdown bar, `Routes` / `Heatmap` / `Length` / `Elevation` / `Surface` filter pills, Dark/Light/Terrain map style switcher, GPS recenter button, `+ Import GPX` pill, and floating route preview card with one-tap follow navigation.
+- **Workout Hub & Live GPS Cockpit:** Modern **Workout** launcher with **Run**, **Trail Run**, **More sports** (`Walk`, `Hike`, `Interval Run`), and free **Structured Interval Workouts** with guided audio cues. Launching opens the full-screen OLED cockpit with immediate real GPS activation (`geolocator` `AndroidSettings` + `getLastKnownPosition`), truthful GPS lock pill, permission/settings action banner, oversized tabular **Moving Time**, **Distance**, **Current/Avg Pace**, **Elevation**, **Lap**, **Auto-Pause**, `flutter_tts` audio cues, **Indoor Sim** toggle, foreground service (`flutter_foreground_task`) with 10-second crash-recovery drafts, and a **900ms hold-to-finish Stop ring**.
 - **Activity Detail ("Pro" View):** Pace-color-coded interactive map, 3×2 tabular telemetry grid (including Minetti **Grade Adjusted Pace**), proportional horizontal per-km **Splits** bars (fastest highlighted in `#FC4C02`), smooth filled `fl_chart` **Elevation Profile** and inverted **Pace Curve** with touch tooltips, `.gpx` export, and high-res **Share Card** PNG exporter (**Dark Card** & **Transparent Sticker** modes).
-- **You (Progress & Gear):** Segmented `Weekly`/`Monthly`/`Yearly` `fl_chart` distance bar chart, Training Calendar dot view, automatic Personal Records (`400m`, `1K`, `5K`, `10K`, `Half Marathon`, `Marathon`), local Relative Effort & Fitness/Freshness (CTL/ATL/TSB) curves, and **Shoe Mileage Tracker** with >= 90% retirement alerts.
+- **You (Athlete Profile & Pro Progress):** Editable local athlete profile header (`Edit profile` / `Share profile`), **Year In Sport** banner, 4 sub-tabs (**Progress** with `This week` stats & `Past 12 weeks` `fl_chart` line chart, **Activities**, **Gallery**, **More**), plus full unlocked **Pro Analytics** (`Weekly`/`Monthly`/`Yearly` bars, Training Calendar, Personal Records, CTL/ATL/TSB Fitness & Freshness, and **Shoe Mileage Tracker** with >= 90% retirement alerts).
 - **First-launch preview:** Built-in **Load Sample Run** button in Settings populates realistic street-hugging runs, routes, personal segments, and shoes immediately.
 
 ## Download & installation
@@ -53,7 +53,7 @@ sha256sum -c SHA256SUMS.txt
 
 > Real device captures can be placed under `docs/screenshots/` and linked below.
 
-| Feed | Maps (Heatmap) | Record Cockpit | Activity Detail | You (Progress) |
+| Home | Maps (Heatmap) | Workout & Cockpit | Activity Detail | You (Progress) |
 | :---: | :---: | :---: | :---: | :---: |
 | *Pending capture* | *Pending capture* | *Pending capture* | *Pending capture* | *Pending capture* |
 
@@ -62,19 +62,19 @@ sha256sum -c SHA256SUMS.txt
 ```text
 lib/
 ├── core/
-│   ├── theme/       # KadenColors, KadenTypography (tabular numerals), KadenTheme
-│   ├── models/      # Activity, TrackPoint, Split, Shoe, SavedRoute, Settings
-│   ├── services/    # GpsFilter, AnalyticsEngine, GpxService, AudioCueService, ForegroundTracker
+│   ├── theme/       # KadenColors (OLED #000000), KadenTypography (tabular numerals), KadenTheme
+│   ├── models/      # Activity, TrackPoint, Split, Shoe, SavedRoute, IntervalWorkout, Settings
+│   ├── services/    # GpsService, GpsFilter, AnalyticsEngine, GpxService, AudioCueService, ForegroundTracker
 │   ├── database/    # SqliteKadenDatabase (kaden.db), InMemoryKadenRepository, SampleDataFactory
-│   ├── providers/   # Riverpod 3 Notifier & derived analytics providers
-│   └── widgets/     # StatBlock, KadenMapView, ActivityCard, SplitBarRow, KadenBottomNav, ShareCardWidget
+│   ├── providers/   # Riverpod 3 Notifier, locationProvider & derived analytics providers
+│   └── widgets/     # StatBlock, KadenMapView, GpsStatusWidgets, YearInSportSheet, ActivityCard, SplitBarRow, KadenBottomNav, ShareCardWidget
 └── features/
-    ├── shell/       # 4-tab shell + crash-recovery banner
-    ├── feed/        # Activity feed, filter chips, empty state
-    ├── maps/        # Personal heatmap & GPX route loader
-    ├── record/      # RecordController & outdoor GPS cockpit
+    ├── shell/       # 4-tab shell (Home, Maps, Workout, You) + crash-recovery banner
+    ├── feed/        # Home feed, streak section, Year In Sport banner, empty state
+    ├── maps/        # Live GPS explorer, personal heatmap, filters & GPX route preview
+    ├── record/      # WorkoutHubScreen, RecordController & full-screen live GPS cockpit
     ├── activity_detail/ # Pace map, 3x2 grid, splits, fl_chart profiles, Share Card
-    └── you/         # Progress chart, calendar, PRs, CTL/ATL/TSB, shoes, SettingsSheet
+    └── you/         # Athlete profile, 12-week Progress chart, Gallery, Pro Analytics, SettingsSheet
 ```
 
 **Stack:** Flutter 3 · Dart 3.14 · `flutter_riverpod` 3.5 · `sqflite` · `flutter_map` + `latlong2` · `geolocator` · `flutter_foreground_task` · `fl_chart` · `xml` · `file_picker` · `share_plus` · `flutter_tts` · `intl`.

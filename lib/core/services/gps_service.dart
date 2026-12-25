@@ -38,10 +38,12 @@ class GpsLocationState {
       status == GpsStatus.permissionDeniedForever;
 
   /// Pure state transition helper when a new coordinate arrives.
-  GpsLocationState withFix(LiveLocationFix fix) {
-    final nextStatus = fix.accuracyM < kGpsLockAccuracyThresholdM
-        ? GpsStatus.locked
-        : GpsStatus.searching;
+  /// Cached last-known positions always stay [GpsStatus.searching] until a live fix < 30m arrives.
+  GpsLocationState withFix(LiveLocationFix fix, {bool isLastKnown = false}) {
+    final nextStatus =
+        (!isLastKnown && fix.accuracyM < kGpsLockAccuracyThresholdM)
+            ? GpsStatus.locked
+            : GpsStatus.searching;
     return GpsLocationState(
       status: nextStatus,
       position: fix,
@@ -243,7 +245,7 @@ class GpsService {
       // Fetch last known position for instant initial positioning.
       final lastKnown = await client.getLastKnownPosition();
       if (lastKnown != null) {
-        working = working.withFix(lastKnown);
+        working = working.withFix(lastKnown, isLastKnown: true);
         onState(working);
       }
 

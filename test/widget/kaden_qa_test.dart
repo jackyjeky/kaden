@@ -180,6 +180,19 @@ void main() {
 
         await tester.tap(find.byKey(const Key('nav_tab_maps')));
         await _pumpFrames(tester, 10);
+        // Cached lastKnown stays truthfully in Searching GPS state
+        expect(find.text('Searching GPS (±8m)'), findsOneWidget);
+
+        // Emit a live GPS stream fix (< 30m) to lock
+        lockedClient.emit(
+          const LiveLocationFix(
+            lat: -7.2576,
+            lng: 112.7522,
+            elevationM: 12,
+            accuracyM: 8.2,
+          ),
+        );
+        await _pumpFrames(tester, 6);
         expect(find.text('GPS Locked (±8m)'), findsOneWidget);
 
         await tester.tap(find.byKey(const Key('nav_tab_workout')));

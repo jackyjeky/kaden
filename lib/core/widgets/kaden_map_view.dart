@@ -35,11 +35,13 @@ class KadenMapView extends ConsumerWidget {
   final TrackPoint? livePosition;
   final bool interactive;
   final bool showEndpoints;
+  final bool autoFitBounds;
   final KadenMapStyle mapStyle;
   final MapController? mapController;
   final EdgeInsets fitPadding;
   final double initialZoom;
   final LatLng? fallbackCenter;
+  final VoidCallback? onMapReady;
   final VoidCallback? onUserPositionDrag;
 
   const KadenMapView({
@@ -52,11 +54,13 @@ class KadenMapView extends ConsumerWidget {
     this.livePosition,
     this.interactive = true,
     this.showEndpoints = true,
+    this.autoFitBounds = true,
     this.mapStyle = KadenMapStyle.auto,
     this.mapController,
     this.fitPadding = const EdgeInsets.all(28),
     this.initialZoom = 15.0,
     this.fallbackCenter,
+    this.onMapReady,
     this.onUserPositionDrag,
   });
 
@@ -116,11 +120,14 @@ class KadenMapView extends ConsumerWidget {
     final p = KadenPalette.of(context);
     final disableTiles = ref.watch(useOfflineTestTilesProvider);
     final allPts = _collectAllBoundsPoints();
-    final fit = _computeCameraFit(allPts);
+    final fit = autoFitBounds ? _computeCameraFit(allPts) : null;
 
     final LatLng center;
     final double resolvedZoom;
-    if (allPts.isNotEmpty) {
+    if (!autoFitBounds && livePosition != null) {
+      center = LatLng(livePosition!.lat, livePosition!.lng);
+      resolvedZoom = initialZoom;
+    } else if (allPts.isNotEmpty) {
       center = allPts.first;
       resolvedZoom = initialZoom;
     } else if (fallbackCenter != null) {
@@ -369,6 +376,7 @@ class KadenMapView extends ConsumerWidget {
             initialZoom: resolvedZoom,
             initialCameraFit: fit,
             backgroundColor: bgColor,
+            onMapReady: onMapReady,
             onPositionChanged: (_, hasGesture) {
               if (hasGesture && onUserPositionDrag != null) {
                 onUserPositionDrag!();

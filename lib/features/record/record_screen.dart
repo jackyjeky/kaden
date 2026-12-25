@@ -28,6 +28,7 @@ class _RecordScreenState extends ConsumerState<RecordScreen>
   final MapController _mapController = MapController();
   late final AnimationController _holdCtrl;
   bool _followUser = true;
+  bool _mapReady = false;
   bool _hasSnappedToGps = false;
 
   @override
@@ -57,7 +58,23 @@ class _RecordScreenState extends ConsumerState<RecordScreen>
     super.dispose();
   }
 
+  void _onMapReady() {
+    _mapReady = true;
+    final rec = ref.read(recordControllerProvider);
+    if (rec.indoorSim && rec.points.isNotEmpty) {
+      final last = rec.points.last;
+      _safeMove(LatLng(last.lat, last.lng), 16.0);
+      return;
+    }
+    final pos = ref.read(locationProvider).position;
+    if (pos != null && (!_hasSnappedToGps || _followUser)) {
+      _hasSnappedToGps = true;
+      _safeMove(LatLng(pos.lat, pos.lng), 16.0);
+    }
+  }
+
   void _safeMove(LatLng target, double zoom) {
+    if (!_mapReady) return;
     try {
       _mapController.move(target, zoom);
     } catch (_) {
@@ -132,7 +149,7 @@ class _RecordScreenState extends ConsumerState<RecordScreen>
     // Snap map camera on first real GPS fix and while follow-mode is active.
     ref.listen<GpsLocationState>(locationProvider, (prev, next) {
       if (rec.indoorSim) return;
-      if (next.position != null && (!_hasSnappedToGps || _followUser)) {
+      if (next.position != null && _mapReady && (!_hasSnappedToGps || _followUser)) {
         _hasSnappedToGps = true;
         _safeMove(LatLng(next.position!.lat, next.position!.lng), 16.0);
       }
@@ -142,6 +159,7 @@ class _RecordScreenState extends ConsumerState<RecordScreen>
     ref.listen<RecordState>(recordControllerProvider, (prev, next) {
       if (next.indoorSim &&
           next.points.isNotEmpty &&
+          _mapReady &&
           _followUser &&
           (prev == null || prev.points.length != next.points.length)) {
         final last = next.points.last;
@@ -195,6 +213,8 @@ class _RecordScreenState extends ConsumerState<RecordScreen>
                 Positioned.fill(
                   child: KadenMapView(
                     mapController: _mapController,
+                    onMapReady: _onMapReady,
+                    autoFitBounds: false,
                     primaryRoute: rec.points,
                     breadcrumbRoute: breadcrumb?.points ?? const [],
                     livePosition: liveMarker,

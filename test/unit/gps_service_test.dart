@@ -145,6 +145,46 @@ void main() {
       expect(states.last.position!.lat, closeTo(-7.2580, 0.0001));
     });
 
+    test('accurate lastKnown fix stays searching until live stream fix < 30m arrives',
+        () async {
+      final client = _FakeGpsClient(
+        serviceEnabled: true,
+        initialPermission: LocationPermission.whileInUse,
+        lastKnown: const LiveLocationFix(
+          lat: -7.2575,
+          lng: 112.7521,
+          elevationM: 12,
+          accuracyM: 6, // accurate, but cached lastKnown
+        ),
+      );
+      addTearDown(client.dispose);
+      final service = GpsService(client);
+      final states = <GpsLocationState>[];
+
+      await service.start(
+        current: const GpsLocationState(),
+        onState: states.add,
+      );
+
+      expect(states.last.status, GpsStatus.searching);
+      expect(states.last.isLocked, isFalse);
+      expect(states.last.hasFix, isTrue);
+
+      client.controller.add(
+        const LiveLocationFix(
+          lat: -7.2576,
+          lng: 112.7522,
+          elevationM: 12,
+          accuracyM: 6,
+        ),
+      );
+      await Future<void>.delayed(Duration.zero);
+
+      expect(states.last.status, GpsStatus.locked);
+      expect(states.last.isLocked, isTrue);
+      expect(states.last.statusLabel, 'GPS Locked (±6m)');
+    });
+
     test('idle state truthfully shows Locating GPS...', () {
       const idle = GpsLocationState();
       expect(idle.status, GpsStatus.idle);
