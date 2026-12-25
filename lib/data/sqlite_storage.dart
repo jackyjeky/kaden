@@ -31,8 +31,36 @@ class SqliteStorage implements VoltRunStorage {
     final dbPath = p.join(dbDir, 'voltrun.db');
     _db = await openDatabase(
       dbPath,
-      version: 1,
+      version: 2,
+      onUpgrade: (db, oldVersion, newVersion) async {
+        for (final table in const [
+          'kv_store',
+          'activities',
+          'comments',
+          'routes',
+          'segments',
+          'clubs',
+          'challenges',
+          'gear',
+          'goals',
+          'notifications',
+        ]) {
+          await db.execute('DROP TABLE IF EXISTS $table');
+        }
+        await _createTables(db);
+      },
       onCreate: (db, version) async {
+        await _createTables(db);
+      },
+    );
+
+    final seeded = await _db!.query('kv_store', where: 'key = ?', whereArgs: ['seeded']);
+    if (seeded.isEmpty) {
+      await _seedAll(SeedData.initialSnapshot());
+    }
+  }
+
+  Future<void> _createTables(Database db) async {
         await db.execute('''
           CREATE TABLE kv_store (
             key TEXT PRIMARY KEY,
@@ -101,13 +129,6 @@ class SqliteStorage implements VoltRunStorage {
             payload TEXT NOT NULL
           )
         ''');
-      },
-    );
-
-    final seeded = await _db!.query('kv_store', where: 'key = ?', whereArgs: ['seeded']);
-    if (seeded.isEmpty) {
-      await _seedAll(SeedData.initialSnapshot());
-    }
   }
 
   Future<void> _seedAll(VoltRunSnapshot snap) async {

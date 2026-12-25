@@ -19,7 +19,7 @@ class VoltRunLogo extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final mark = CustomPaint(
-      size: Size.square(showContainer ? size * 0.72 : size),
+      size: Size.square(showContainer ? size * 0.68 : size),
       painter: _VoltRunMarkPainter(
         primary: primaryColor ?? AppColors.volt,
         secondary: secondaryColor ?? AppColors.voltMuted,
@@ -32,10 +32,6 @@ class VoltRunLogo extends StatelessWidget {
       decoration: BoxDecoration(
         color: const Color(0xFF0D0F12),
         borderRadius: BorderRadius.circular(size * 0.24),
-        border: Border.all(
-          color: AppColors.volt.withValues(alpha: 0.28),
-          width: 1,
-        ),
       ),
       alignment: Alignment.center,
       child: mark,
@@ -65,7 +61,6 @@ class _VoltRunMarkPainter extends CustomPainter {
       return path..close();
     }
 
-    // Secondary nested counter-chevron facet (depth shading)
     final inner = poly(const [
       Offset(200, 108),
       Offset(256, 214),
@@ -74,7 +69,6 @@ class _VoltRunMarkPainter extends CustomPainter {
       Offset(256, 136),
       Offset(242, 108),
     ]);
-    // Dynamic offset inverted shadow chevron
     final shadow = poly(const [
       Offset(276, 272),
       Offset(332, 378),
@@ -83,7 +77,6 @@ class _VoltRunMarkPainter extends CustomPainter {
       Offset(332, 296),
       Offset(298, 232),
     ]);
-    // Primary bold downward V-chevron
     final main = poly(const [
       Offset(96, 108),
       Offset(256, 404),
@@ -114,8 +107,8 @@ class VoltRunWordmark extends StatelessWidget {
 
   const VoltRunWordmark({
     super.key,
-    this.logoSize = 28,
-    this.showProBadge = true,
+    this.logoSize = 26,
+    this.showProBadge = false,
   });
 
   @override
@@ -131,7 +124,7 @@ class VoltRunWordmark extends StatelessWidget {
           style: TextStyle(
             fontSize: logoSize * 0.62,
             fontWeight: FontWeight.w900,
-            letterSpacing: 1.1,
+            letterSpacing: 0.8,
             color: p.textPrimary,
           ),
         ),
@@ -144,8 +137,8 @@ class VoltRunWordmark extends StatelessWidget {
   }
 }
 
-/// Subtle animated light-sweep Pro badge.
-class VoltRunProBadge extends StatefulWidget {
+/// Clean, understated subscriber badge (no distracting infinite shimmer).
+class VoltRunProBadge extends StatelessWidget {
   final bool compact;
   final String label;
 
@@ -156,64 +149,31 @@ class VoltRunProBadge extends StatefulWidget {
   });
 
   @override
-  State<VoltRunProBadge> createState() => _VoltRunProBadgeState();
-}
-
-class _VoltRunProBadgeState extends State<VoltRunProBadge>
-    with SingleTickerProviderStateMixin {
-  late final AnimationController _ctrl;
-
-  @override
-  void initState() {
-    super.initState();
-    _ctrl = AnimationController(
-      vsync: this,
-      duration: const Duration(milliseconds: 2800),
-    )..repeat();
-  }
-
-  @override
-  void dispose() {
-    _ctrl.dispose();
-    super.dispose();
-  }
-
-  @override
   Widget build(BuildContext context) {
-    return AnimatedBuilder(
-      animation: _ctrl,
-      builder: (context, _) {
-        final stop = _ctrl.value;
-        return Container(
-          padding: EdgeInsets.symmetric(
-            horizontal: widget.compact ? 6 : 10,
-            vertical: widget.compact ? 2 : 4,
-          ),
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(999),
-            gradient: LinearGradient(
-              begin: Alignment(-1.5 + stop * 3.0, -0.5),
-              end: Alignment(-0.5 + stop * 3.0, 0.5),
-              colors: const [
-                Color(0xFF8AD800),
-                Color(0xFFE7FF80),
-                Color(0xFFC8FF00),
-                Color(0xFF8AD800),
-              ],
-            ),
-          ),
-          child: Text(
-            widget.label,
-            style: TextStyle(
-              color: const Color(0xFF0B0D10),
-              fontSize: widget.compact ? 9.5 : 11,
-              fontWeight: FontWeight.w900,
-              letterSpacing: 0.9,
-              height: 1.1,
-            ),
-          ),
-        );
-      },
+    final p = VoltPalette.of(context);
+    return Container(
+      padding: EdgeInsets.symmetric(
+        horizontal: compact ? 6 : 9,
+        vertical: compact ? 2 : 3.5,
+      ),
+      decoration: BoxDecoration(
+        color: p.accentSoft,
+        borderRadius: BorderRadius.circular(4),
+        border: Border.all(
+          color: p.accent.withValues(alpha: 0.45),
+          width: 0.8,
+        ),
+      ),
+      child: Text(
+        label,
+        style: TextStyle(
+          color: p.accentText,
+          fontSize: compact ? 9.5 : 10.5,
+          fontWeight: FontWeight.w800,
+          letterSpacing: 0.6,
+          height: 1.1,
+        ),
+      ),
     );
   }
 }
@@ -228,52 +188,40 @@ class AthleteAvatar extends StatelessWidget {
     super.key,
     required this.initials,
     required this.colorHex,
-    this.size = 40,
+    this.size = 38,
     this.showProRing = false,
   });
 
   @override
   Widget build(BuildContext context) {
-    final color = Color(colorHex);
-    final isBright = color.computeLuminance() > 0.55;
-    final inner = Container(
-      width: showProRing ? size - 5 : size,
-      height: showProRing ? size - 5 : size,
+    final p = VoltPalette.of(context);
+    final raw = Color(colorHex);
+    // Avoid blinding neon-yellow circles on white Light Mode feeds
+    final color = (!p.isDark && raw.toARGB32() == 0xFFC8FF00)
+        ? const Color(0xFF20242A)
+        : raw;
+    final isBright = color.computeLuminance() > 0.58;
+
+    return Container(
+      width: size,
+      height: size,
       decoration: BoxDecoration(
         color: color,
         shape: BoxShape.circle,
+        border: Border.all(
+          color: showProRing ? p.accent : p.border,
+          width: showProRing ? 1.8 : 0.8,
+        ),
       ),
       alignment: Alignment.center,
       child: Text(
         initials.length > 2 ? initials.substring(0, 2) : initials,
         style: TextStyle(
-          color: isBright ? const Color(0xFF0B0D10) : Colors.white,
-          fontWeight: FontWeight.w900,
-          fontSize: size * 0.34,
-          letterSpacing: -0.3,
+          color: isBright ? const Color(0xFF111318) : Colors.white,
+          fontWeight: FontWeight.w800,
+          fontSize: size * 0.35,
+          letterSpacing: -0.2,
         ),
-      ),
-    );
-    if (!showProRing) return inner;
-    return Container(
-      width: size,
-      height: size,
-      padding: const EdgeInsets.all(2),
-      decoration: BoxDecoration(
-        shape: BoxShape.circle,
-        gradient: const LinearGradient(
-          colors: [AppColors.volt, AppColors.voltDeep],
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-        ),
-      ),
-      child: Container(
-        padding: const EdgeInsets.all(1),
-        decoration: BoxDecoration(
-          color: VoltPalette.of(context).card,
-          shape: BoxShape.circle,
-        ),
-        child: inner,
       ),
     );
   }

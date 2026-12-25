@@ -35,11 +35,7 @@ class _FitnessFreshnessChartState extends State<FitnessFreshnessChart> {
 
     return Container(
       padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        color: p.card,
-        borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: p.border),
-      ),
+      color: p.card,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [

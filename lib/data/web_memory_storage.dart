@@ -9,7 +9,7 @@ import 'seed_data.dart';
 import 'storage_interface.dart';
 
 class WebMemoryStorage implements VoltRunStorage {
-  static const String _storageKey = 'voltrun_state_v1';
+  static const String _storageKey = 'voltrun_state_v2';
   static const String _accountsKey = 'voltrun_accounts_v1';
 
   final bool useSharedPreferences;

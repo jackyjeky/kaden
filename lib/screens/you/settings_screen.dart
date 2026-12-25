@@ -135,7 +135,7 @@ class SettingsScreen extends StatelessWidget {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
-                      const Text('Theme', style: TextStyle(fontWeight: FontWeight.w700, fontSize: 15)),
+                      const Text('Appearance', style: TextStyle(fontWeight: FontWeight.w700, fontSize: 15)),
                       const SizedBox(height: 8),
                       SegmentedButton<AppThemeMode>(
                         segments: const [

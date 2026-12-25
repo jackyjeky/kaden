@@ -31,7 +31,7 @@ class _MainShellState extends State<MainShell> {
     Navigator.of(context).push(
       PageRouteBuilder<void>(
         fullscreenDialog: true,
-        transitionDuration: const Duration(milliseconds: 280),
+        transitionDuration: const Duration(milliseconds: 260),
         pageBuilder: (_, _, _) => RecordScreen(targetRoute: route),
         transitionsBuilder: (_, anim, _, child) => SlideTransition(
           position: Tween<Offset>(
@@ -58,7 +58,10 @@ class _MainShellState extends State<MainShell> {
   Widget build(BuildContext context) {
     final p = VoltPalette.of(context);
     final pages = [
-      HomeScreen(onOpenRecord: _openRecord),
+      HomeScreen(
+        onOpenRecord: _openRecord,
+        onOpenYou: () => _selectTab(4),
+      ),
       MapsScreen(onStartRouteRun: (route) {
         VoltRunScope.of(context).pendingTargetRoute = route;
         _openRecord();
@@ -75,49 +78,22 @@ class _MainShellState extends State<MainShell> {
       bottomNavigationBar: Container(
         decoration: BoxDecoration(
           color: p.card,
-          border: Border(top: BorderSide(color: p.border, width: 1)),
+          border: Border(top: BorderSide(color: p.border, width: 0.75)),
         ),
         child: SafeArea(
           top: false,
           child: SizedBox(
-            height: 64,
+            height: 58,
             child: Row(
-              mainAxisAlignment: MainAxisAlignment.spaceAround,
               children: [
                 _navItem(0, Icons.home_outlined, Icons.home_rounded, 'Home', p),
                 _navItem(1, Icons.map_outlined, Icons.map_rounded, 'Maps', p),
-                // Signature centered Volt-ring Record trigger
-                GestureDetector(
-                  onTap: () => _selectTab(2),
-                  behavior: HitTestBehavior.opaque,
-                  child: SizedBox(
-                    width: 68,
-                    child: Column(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      children: [
-                        Container(
-                          width: 44,
-                          height: 44,
-                          decoration: BoxDecoration(
-                            shape: BoxShape.circle,
-                            color: AppColors.volt,
-                            boxShadow: [
-                              BoxShadow(
-                                color: AppColors.volt.withValues(alpha: 0.35),
-                                blurRadius: 12,
-                                spreadRadius: 1,
-                              ),
-                            ],
-                          ),
-                          child: const Icon(
-                            Icons.radio_button_checked_rounded,
-                            color: AppColors.darkScaffold,
-                            size: 24,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
+                _navItem(
+                  2,
+                  Icons.radio_button_checked_rounded,
+                  Icons.radio_button_checked_rounded,
+                  'Record',
+                  p,
                 ),
                 _navItem(3, Icons.groups_outlined, Icons.groups_rounded, 'Groups', p),
                 _navItem(4, Icons.person_outline_rounded, Icons.person_rounded, 'You', p),
@@ -137,7 +113,7 @@ class _MainShellState extends State<MainShell> {
     VoltPalette p,
   ) {
     final active = _index == navIdx;
-    final color = active ? p.accent : p.textTertiary;
+    final color = active ? p.accent : p.textSecondary;
     return Expanded(
       child: InkWell(
         onTap: () => _selectTab(navIdx),
@@ -150,8 +126,9 @@ class _MainShellState extends State<MainShell> {
               label,
               style: TextStyle(
                 fontSize: 10.5,
-                fontWeight: active ? FontWeight.w800 : FontWeight.w600,
+                fontWeight: active ? FontWeight.w700 : FontWeight.w500,
                 color: color,
+                letterSpacing: -0.1,
               ),
             ),
           ],

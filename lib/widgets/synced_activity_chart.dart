@@ -45,6 +45,22 @@ class _SyncedActivityChartState extends State<SyncedActivityChart> {
     }
   }
 
+  List<double> _smoothSeries(List<double> values, {int radius = 5}) {
+    if (values.length < 3) return values;
+    return List<double>.generate(values.length, (i) {
+      final start = math.max(0, i - radius);
+      final end = math.min(values.length - 1, i + radius);
+      double sum = 0;
+      double weightSum = 0;
+      for (int j = start; j <= end; j++) {
+        final w = (radius + 1 - (j - i).abs()).toDouble();
+        sum += values[j] * w;
+        weightSum += w;
+      }
+      return sum / weightSum;
+    });
+  }
+
   @override
   Widget build(BuildContext context) {
     final p = VoltPalette.of(context);
@@ -53,13 +69,13 @@ class _SyncedActivityChartState extends State<SyncedActivityChart> {
         ? _pts[idx]
         : null;
 
-    // Derive instantaneous pace & GAP arrays
-    final paces = <double>[];
-    final gaps = <double>[];
+    // Derive instantaneous pace & GAP arrays, then smooth for readability
+    final rawPaces = <double>[];
+    final rawGaps = <double>[];
     for (int i = 0; i < _pts.length; i++) {
       if (i == 0) {
-        paces.add(widget.activity.avgPaceSecPerKm);
-        gaps.add(widget.activity.gapSecPerKm);
+        rawPaces.add(widget.activity.avgPaceSecPerKm);
+        rawGaps.add(widget.activity.gapSecPerKm);
         continue;
       }
       final prev = _pts[i - 1];
@@ -71,14 +87,16 @@ class _SyncedActivityChartState extends State<SyncedActivityChart> {
         curr.lng,
       );
       final dt = math.max(1, curr.timestampSec - prev.timestampSec);
-      final rawPace = dist >= 1.5
+      final instPace = dist >= 1.5
           ? ((dt / dist) * 1000.0).clamp(180.0, 720.0)
-          : paces.last;
-      final smoothed = paces.last * 0.65 + rawPace * 0.35;
+          : rawPaces.last;
+      final blended = rawPaces.last * 0.72 + instPace * 0.28;
       final grade = dist >= 1.5 ? (curr.elevationM - prev.elevationM) / dist : 0.0;
-      paces.add(smoothed);
-      gaps.add(AnalyticsEngine.calculateGapSecPerKm(smoothed, grade));
+      rawPaces.add(blended);
+      rawGaps.add(AnalyticsEngine.calculateGapSecPerKm(blended, grade));
     }
+    final paces = _smoothSeries(rawPaces, radius: 5);
+    final gaps = _smoothSeries(rawGaps, radius: 5);
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -318,10 +336,17 @@ class _SyncedChartPainter extends CustomPainter {
     }
 
     void drawLine(List<double> values, Color color,
-        {bool invert = false, bool dashed = false, double width = 2.2}) {
+        {bool invert = false,
+        bool dashed = false,
+        double width = 2.2,
+        double minSpan = 1.0}) {
       if (values.length < 2) return;
-      final minV = values.reduce(math.min);
-      final maxV = math.max(values.reduce(math.max), minV + 1);
+      final rawMin = values.reduce(math.min);
+      final rawMax = values.reduce(math.max);
+      final center = (rawMin + rawMax) / 2.0;
+      final halfSpan = math.max((rawMax - rawMin) / 2.0, minSpan / 2.0);
+      final minV = center - halfSpan;
+      final maxV = center + halfSpan;
       final path = Path();
       for (int i = 0; i < values.length; i++) {
         double norm = (values[i] - minV) / (maxV - minV);
@@ -354,10 +379,11 @@ class _SyncedChartPainter extends CustomPainter {
     }
 
     if (showPace) {
-      drawLine(paces, paceColor, invert: true, width: 2.3);
+      drawLine(paces, paceColor, invert: true, width: 2.3, minSpan: 18.0);
     }
     if (showGap) {
-      drawLine(gaps, AppColors.cyan, invert: true, dashed: true, width: 1.8);
+      drawLine(gaps, AppColors.cyan,
+          invert: true, dashed: true, width: 1.8, minSpan: 18.0);
     }
     if (showHr) {
       final hrs = points

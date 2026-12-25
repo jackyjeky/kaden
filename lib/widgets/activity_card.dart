@@ -55,53 +55,43 @@ class _ActivityCardState extends State<ActivityCard> {
       widget.privacyZones,
       hideStartEnd: a.hideStartEnd,
     );
+    final achievements = a.prCount + a.komCount;
 
     return Container(
-      margin: const EdgeInsets.only(bottom: 10),
+      margin: const EdgeInsets.only(bottom: 8),
       color: p.card,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           // Header
           Padding(
-            padding: const EdgeInsets.fromLTRB(16, 14, 8, 8),
+            padding: const EdgeInsets.fromLTRB(16, 14, 6, 8),
             child: Row(
               children: [
                 AthleteAvatar(
                   initials: a.athleteInitials,
                   colorHex: a.athleteAvatarColorHex,
-                  size: 40,
-                  showProRing: a.athleteIsPro,
+                  size: 38,
                 ),
                 const SizedBox(width: 10),
                 Expanded(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Row(
-                        children: [
-                          Flexible(
-                            child: Text(
-                              a.athleteName,
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: TextStyle(
-                                fontSize: 14.5,
-                                fontWeight: FontWeight.w800,
-                                color: p.textPrimary,
-                              ),
-                            ),
-                          ),
-                          if (a.athleteIsPro) ...[
-                            const SizedBox(width: 5),
-                            Icon(Icons.bolt_rounded, size: 14, color: p.accent),
-                          ],
-                        ],
+                      Text(
+                        a.athleteName,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          fontSize: 14.5,
+                          fontWeight: FontWeight.w700,
+                          color: p.textPrimary,
+                        ),
                       ),
                       const SizedBox(height: 1),
                       Row(
                         children: [
-                          Icon(a.sportType.icon, size: 12.5, color: p.textTertiary),
+                          Icon(a.sportType.icon, size: 13, color: p.textSecondary),
                           const SizedBox(width: 4),
                           Flexible(
                             child: Text(
@@ -109,8 +99,8 @@ class _ActivityCardState extends State<ActivityCard> {
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
                               style: TextStyle(
-                                fontSize: 11.5,
-                                color: p.textTertiary,
+                                fontSize: 12,
+                                color: p.textSecondary,
                               ),
                             ),
                           ),
@@ -128,7 +118,7 @@ class _ActivityCardState extends State<ActivityCard> {
                   },
                   itemBuilder: (_) => [
                     const PopupMenuItem(value: 'detail', child: Text('View Analysis')),
-                    const PopupMenuItem(value: 'share', child: Text('Share Card')),
+                    const PopupMenuItem(value: 'share', child: Text('Share')),
                     if (widget.onDelete != null)
                       const PopupMenuItem(
                         value: 'delete',
@@ -140,7 +130,7 @@ class _ActivityCardState extends State<ActivityCard> {
             ),
           ),
 
-          // Title + caption + metrics (tappable)
+          // Title + caption + clean 3-column Strava metrics
           InkWell(
             onTap: widget.onOpenDetail,
             child: Padding(
@@ -151,9 +141,9 @@ class _ActivityCardState extends State<ActivityCard> {
                   Text(
                     a.title,
                     style: TextStyle(
-                      fontSize: 17.5,
+                      fontSize: 19,
                       fontWeight: FontWeight.w800,
-                      letterSpacing: -0.3,
+                      letterSpacing: -0.35,
                       color: p.textPrimary,
                     ),
                   ),
@@ -164,14 +154,13 @@ class _ActivityCardState extends State<ActivityCard> {
                       maxLines: 2,
                       overflow: TextOverflow.ellipsis,
                       style: TextStyle(
-                        fontSize: 13.5,
-                        color: p.textSecondary,
+                        fontSize: 14,
+                        color: p.textPrimary.withValues(alpha: 0.85),
                         height: 1.35,
                       ),
                     ),
                   ],
                   const SizedBox(height: 12),
-                  // 3-column Strava metric strip
                   Row(
                     children: [
                       Expanded(
@@ -192,34 +181,36 @@ class _ActivityCardState extends State<ActivityCard> {
                       ),
                       Expanded(
                         child: _metricCol(
-                          'Time',
-                          Formatters.durationCompact(a.movingTimeSec),
+                          a.elevationGainM >= 80 ? 'Elev Gain' : 'Time',
+                          a.elevationGainM >= 80
+                              ? Formatters.elevation(a.elevationGainM, widget.units)
+                              : Formatters.durationCompact(a.movingTimeSec),
                           p,
                         ),
                       ),
                     ],
                   ),
-                  const SizedBox(height: 10),
-                  // Achievement chips
-                  Wrap(
-                    spacing: 6,
-                    runSpacing: 6,
-                    children: [
-                      if (a.runType != RunType.none)
-                        _badge(a.runType.label, a.runType.badgeColor),
-                      if (a.komCount > 0)
-                        _badge('${a.komCount} KOM', AppColors.gold, icon: Icons.workspace_premium_rounded),
-                      if (a.prCount > 0)
-                        _badge('${a.prCount} PR', AppColors.volt, icon: Icons.military_tech_rounded),
-                      _badge('RE ${a.relativeEffort}', AppColors.coral, icon: Icons.local_fire_department_rounded),
-                      if (a.elevationGainM >= 15)
-                        _badge(
-                          '+${Formatters.elevation(a.elevationGainM, widget.units)}',
-                          AppColors.emerald,
-                          icon: Icons.trending_up_rounded,
+                  if (achievements > 0) ...[
+                    const SizedBox(height: 10),
+                    Row(
+                      children: [
+                        const Icon(
+                          Icons.military_tech_outlined,
+                          size: 16,
+                          color: AppColors.gold,
                         ),
-                    ],
-                  ),
+                        const SizedBox(width: 4),
+                        Text(
+                          '$achievements achievement${achievements == 1 ? '' : 's'}',
+                          style: TextStyle(
+                            fontSize: 12.5,
+                            fontWeight: FontWeight.w600,
+                            color: p.textSecondary,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ],
                 ],
               ),
             ),
@@ -227,56 +218,29 @@ class _ActivityCardState extends State<ActivityCard> {
 
           const SizedBox(height: 12),
 
-          // Swipeable Map + Pro Snapshot Carousel
+          // Full-bleed clean map carousel
           if (visiblePoints.length >= 2)
             Column(
               children: [
                 SizedBox(
-                  height: 205,
+                  height: 230,
                   child: PageView(
                     controller: _pageCtrl,
                     onPageChanged: (i) => setState(() => _slideIdx = i),
                     children: [
                       GestureDetector(
                         onTap: widget.onOpenDetail,
-                        child: Stack(
-                          children: [
-                            RouteMapWidget(
-                              points: visiblePoints,
-                              height: 205,
-                              interactive: false,
-                            ),
-                            if (a.hideStartEnd)
-                              Positioned(
-                                top: 8,
-                                right: 8,
-                                child: Container(
-                                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-                                  decoration: BoxDecoration(
-                                    color: Colors.black.withValues(alpha: 0.65),
-                                    borderRadius: BorderRadius.circular(999),
-                                  ),
-                                  child: const Row(
-                                    mainAxisSize: MainAxisSize.min,
-                                    children: [
-                                      Icon(Icons.shield_outlined, size: 12, color: AppColors.volt),
-                                      SizedBox(width: 4),
-                                      Text(
-                                        'Privacy Zone',
-                                        style: TextStyle(color: Colors.white, fontSize: 10, fontWeight: FontWeight.w700),
-                                      ),
-                                    ],
-                                  ),
-                                ),
-                              ),
-                          ],
+                        child: RouteMapWidget(
+                          points: visiblePoints,
+                          height: 230,
+                          interactive: false,
                         ),
                       ),
-                      // Slide 2: Pro Stats Poster Snapshot
+                      // Slide 2: Clean Pro Analysis Snapshot
                       GestureDetector(
                         onTap: widget.onOpenDetail,
                         child: Container(
-                          color: const Color(0xFF0E1217),
+                          color: p.elevated,
                           padding: const EdgeInsets.all(20),
                           child: Row(
                             children: [
@@ -285,44 +249,56 @@ class _ActivityCardState extends State<ActivityCard> {
                                   mainAxisAlignment: MainAxisAlignment.center,
                                   crossAxisAlignment: CrossAxisAlignment.start,
                                   children: [
-                                    const Text(
-                                      'PRO SNAPSHOT',
-                                      style: TextStyle(
-                                        color: AppColors.volt,
-                                        fontSize: 10.5,
-                                        fontWeight: FontWeight.w900,
-                                        letterSpacing: 1.4,
-                                      ),
-                                    ),
-                                    const SizedBox(height: 8),
                                     Text(
-                                      'GAP ${Formatters.pace(a.gapSecPerKm, widget.units, withUnit: false)}',
-                                      style: AppTheme.tabular(
-                                        const TextStyle(color: Colors.white, fontSize: 24, fontWeight: FontWeight.w900),
+                                      'RELATIVE EFFORT',
+                                      style: TextStyle(
+                                        color: p.textTertiary,
+                                        fontSize: 11,
+                                        fontWeight: FontWeight.w700,
+                                        letterSpacing: 0.6,
                                       ),
                                     ),
-                                    const SizedBox(height: 4),
+                                    Text(
+                                      '${a.relativeEffort}',
+                                      style: AppTheme.tabular(
+                                        TextStyle(
+                                          color: p.accent,
+                                          fontSize: 32,
+                                          fontWeight: FontWeight.w800,
+                                        ),
+                                      ),
+                                    ),
+                                    const SizedBox(height: 6),
+                                    Text(
+                                      'GAP ${Formatters.pace(a.gapSecPerKm, widget.units)}',
+                                      style: AppTheme.tabular(
+                                        TextStyle(
+                                          color: p.textPrimary,
+                                          fontSize: 14,
+                                          fontWeight: FontWeight.w700,
+                                        ),
+                                      ),
+                                    ),
+                                    const SizedBox(height: 2),
                                     Text(
                                       'Avg HR ${a.avgHr} bpm · ${a.avgCadence} spm',
-                                      style: const TextStyle(color: AppColors.darkTextSecondary, fontSize: 12.5),
-                                    ),
-                                    const SizedBox(height: 10),
-                                    Text(
-                                      'Tap for interactive charts & flyby →',
                                       style: TextStyle(
-                                        color: AppColors.volt.withValues(alpha: 0.9),
-                                        fontSize: 11.5,
-                                        fontWeight: FontWeight.w700,
+                                        color: p.textSecondary,
+                                        fontSize: 12.5,
                                       ),
                                     ),
                                   ],
                                 ),
                               ),
                               SizedBox(
-                                width: 110,
-                                height: 110,
+                                width: 118,
+                                height: 118,
                                 child: CustomPaint(
-                                  painter: MiniRoutePainter(points: visiblePoints, strokeWidth: 3.5),
+                                  painter: MiniRoutePainter(
+                                    points: visiblePoints,
+                                    color: p.accent,
+                                    strokeWidth: 3.2,
+                                  ),
                                 ),
                               ),
                             ],
@@ -340,11 +316,11 @@ class _ActivityCardState extends State<ActivityCard> {
                     (i) => AnimatedContainer(
                       duration: AppSpacing.fast,
                       margin: const EdgeInsets.symmetric(horizontal: 3),
-                      width: _slideIdx == i ? 16 : 6,
+                      width: 6,
                       height: 6,
                       decoration: BoxDecoration(
                         color: _slideIdx == i ? p.accent : p.border,
-                        borderRadius: BorderRadius.circular(999),
+                        shape: BoxShape.circle,
                       ),
                     ),
                   ),
@@ -352,84 +328,127 @@ class _ActivityCardState extends State<ActivityCard> {
               ],
             ),
 
-          // Kudos summary row
-          if (a.kudosCount > 0)
-            Padding(
-              padding: const EdgeInsets.fromLTRB(16, 10, 16, 4),
-              child: Row(
-                children: [
+          // Kudos + comments summary row
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 10, 16, 10),
+            child: Row(
+              children: [
+                if (a.kudosCount > 0) ...[
                   SizedBox(
-                    width: 44,
-                    height: 20,
+                    width: 50,
+                    height: 22,
                     child: Stack(
                       children: [
                         for (int i = 0; i < 3; i++)
                           Positioned(
-                            left: i * 11.0,
+                            left: i * 13.0,
                             child: Container(
-                              width: 19,
-                              height: 19,
+                              width: 22,
+                              height: 22,
+                              alignment: Alignment.center,
                               decoration: BoxDecoration(
                                 color: AppColors.avatarPalette(i + a.id.hashCode),
                                 shape: BoxShape.circle,
-                                border: Border.all(color: p.card, width: 1.5),
+                                border: Border.all(color: p.card, width: 1.8),
+                              ),
+                              child: Text(
+                                _kudosInitial(a, i),
+                                style: const TextStyle(
+                                  color: Colors.white,
+                                  fontSize: 7.5,
+                                  fontWeight: FontWeight.w800,
+                                ),
                               ),
                             ),
                           ),
                       ],
                     ),
                   ),
-                  const SizedBox(width: 4),
+                  const SizedBox(width: 6),
                   Expanded(
                     child: Text(
                       a.kudosNames.isNotEmpty
                           ? '${a.kudosNames.first}${a.kudosCount > 1 ? ' and ${a.kudosCount - 1} others' : ''} gave kudos'
-                          : '${a.kudosCount} athletes gave kudos',
-                      style: TextStyle(fontSize: 12, color: p.textSecondary),
+                          : '${a.kudosCount} gave kudos',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(fontSize: 12.5, color: p.textSecondary),
                     ),
                   ),
-                ],
-              ),
+                ] else
+                  const Spacer(),
+                if (a.comments.isNotEmpty)
+                  GestureDetector(
+                    onTap: widget.onOpenComments,
+                    child: Text(
+                      '${a.comments.length} comment${a.comments.length == 1 ? '' : 's'}',
+                      style: TextStyle(fontSize: 12.5, color: p.textSecondary),
+                    ),
+                  ),
+              ],
             ),
+          ),
 
           Divider(height: 1, color: p.border),
 
-          // Action bar
+          // Exact Strava 3-icon bottom bar
           Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 2),
+            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
             child: Row(
-              mainAxisAlignment: MainAxisAlignment.spaceAround,
               children: [
-                KudosButton(
-                  liked: a.likedByMe,
-                  count: a.kudosCount,
-                  onTap: widget.onToggleKudos,
-                ),
-                InkWell(
-                  onTap: widget.onOpenComments,
-                  borderRadius: BorderRadius.circular(999),
-                  child: Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-                    child: Row(
-                      children: [
-                        Icon(Icons.chat_bubble_outline_rounded, size: 18, color: p.textSecondary),
-                        const SizedBox(width: 6),
-                        Text(
-                          '${a.comments.length}',
-                          style: AppTheme.tabular(
-                            TextStyle(fontSize: 13.5, fontWeight: FontWeight.w700, color: p.textSecondary),
-                          ),
-                        ),
-                      ],
+                Expanded(
+                  child: Center(
+                    child: KudosButton(
+                      liked: a.likedByMe,
+                      count: a.kudosCount,
+                      onTap: widget.onToggleKudos,
                     ),
                   ),
                 ),
-                InkWell(
-                  onTap: widget.onOpenShare,
-                  borderRadius: BorderRadius.circular(999),
-                  child: Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-                    child: Icon(Icons.share_outlined, size: 18, color: p.textSecondary),
+                Expanded(
+                  child: InkWell(
+                    onTap: widget.onOpenComments,
+                    borderRadius: BorderRadius.circular(999),
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(vertical: 10),
+                      child: Row(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: [
+                          Icon(
+                            Icons.chat_bubble_outline_rounded,
+                            size: 19,
+                            color: p.textSecondary,
+                          ),
+                          if (a.comments.isNotEmpty) ...[
+                            const SizedBox(width: 6),
+                            Text(
+                              '${a.comments.length}',
+                              style: AppTheme.tabular(
+                                TextStyle(
+                                  fontSize: 13.5,
+                                  fontWeight: FontWeight.w600,
+                                  color: p.textSecondary,
+                                ),
+                              ),
+                            ),
+                          ],
+                        ],
+                      ),
+                    ),
+                  ),
+                ),
+                Expanded(
+                  child: InkWell(
+                    onTap: widget.onOpenShare,
+                    borderRadius: BorderRadius.circular(999),
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(vertical: 10),
+                      child: Icon(
+                        Icons.ios_share_rounded,
+                        size: 19,
+                        color: p.textSecondary,
+                      ),
+                    ),
                   ),
                 ),
               ],
@@ -438,6 +457,18 @@ class _ActivityCardState extends State<ActivityCard> {
         ],
       ),
     );
+  }
+
+  String _kudosInitial(Activity a, int idx) {
+    if (idx < a.kudosNames.length) {
+      final parts = a.kudosNames[idx].split(' ');
+      if (parts.length >= 2) {
+        return '${parts[0][0]}${parts[1][0]}'.toUpperCase();
+      }
+      return parts.first[0].toUpperCase();
+    }
+    const fallbacks = ['RW', 'DK', 'BS'];
+    return fallbacks[idx % fallbacks.length];
   }
 
   Widget _metricCol(String label, String value, VoltPalette p) {
@@ -446,7 +477,11 @@ class _ActivityCardState extends State<ActivityCard> {
       children: [
         Text(
           label,
-          style: TextStyle(fontSize: 11, color: p.textTertiary, fontWeight: FontWeight.w500),
+          style: TextStyle(
+            fontSize: 11.5,
+            color: p.textSecondary,
+            fontWeight: FontWeight.w500,
+          ),
         ),
         const SizedBox(height: 1),
         Text(
@@ -455,46 +490,14 @@ class _ActivityCardState extends State<ActivityCard> {
           overflow: TextOverflow.ellipsis,
           style: AppTheme.tabular(
             TextStyle(
-              fontSize: 18.5,
-              fontWeight: FontWeight.w800,
-              letterSpacing: -0.4,
+              fontSize: 18,
+              fontWeight: FontWeight.w700,
+              letterSpacing: -0.35,
               color: p.textPrimary,
             ),
           ),
         ),
       ],
-    );
-  }
-
-  Widget _badge(String text, Color color, {IconData? icon}) {
-    final p = VoltPalette.of(context);
-    final effective = (!p.isDark && color == AppColors.volt)
-        ? AppColors.voltInkLight
-        : color;
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-      decoration: BoxDecoration(
-        color: effective.withValues(alpha: p.isDark ? 0.14 : 0.16),
-        borderRadius: BorderRadius.circular(999),
-        border: Border.all(color: effective.withValues(alpha: 0.45)),
-      ),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          if (icon != null) ...[
-            Icon(icon, size: 11.5, color: effective),
-            const SizedBox(width: 3),
-          ],
-          Text(
-            text,
-            style: TextStyle(
-              fontSize: 10.5,
-              fontWeight: FontWeight.w800,
-              color: effective,
-            ),
-          ),
-        ],
-      ),
     );
   }
 }

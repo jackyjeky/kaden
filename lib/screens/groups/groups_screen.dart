@@ -99,13 +99,10 @@ class _GroupsScreenState extends State<GroupsScreen>
             icon: const Icon(Icons.add_circle_outline_rounded),
             onPressed: _openCreateClub,
           ),
+          const SizedBox(width: 4),
         ],
         bottom: TabBar(
           controller: _tabs,
-          indicatorColor: AppColors.volt,
-          labelColor: p.accent,
-          unselectedLabelColor: p.textSecondary,
-          labelStyle: const TextStyle(fontWeight: FontWeight.w800),
           tabs: const [
             Tab(text: 'Active'),
             Tab(text: 'Challenges'),
@@ -116,36 +113,36 @@ class _GroupsScreenState extends State<GroupsScreen>
       body: TabBarView(
         controller: _tabs,
         children: [
-          // Active tab
           ListView(
-            padding: const EdgeInsets.all(16),
+            padding: const EdgeInsets.only(bottom: 24),
             children: [
-              const Text('Active Challenges',
-                  style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800)),
-              const SizedBox(height: 10),
+              _sectionHeader('Active Challenges', p),
               if (joinedChallenges.isEmpty)
-                Text('Join a challenge in the Challenges tab!',
-                    style: TextStyle(color: p.textSecondary)),
-              for (final c in joinedChallenges) _challengeCard(c, state, p),
-              const SizedBox(height: 16),
-              const Text('My Clubs',
-                  style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800)),
-              const SizedBox(height: 10),
-              for (final cl in joinedClubs) _clubCard(cl, state, p),
+                Container(
+                  color: p.card,
+                  padding: const EdgeInsets.all(20),
+                  child: Text('Join a challenge in the Challenges tab.',
+                      style: TextStyle(color: p.textSecondary)),
+                )
+              else
+                for (final c in joinedChallenges) _challengeRow(c, state, p),
+              const SizedBox(height: 8),
+              _sectionHeader('My Clubs', p),
+              for (final cl in joinedClubs) _clubRow(cl, state, p),
             ],
           ),
-          // All Challenges tab
           ListView(
-            padding: const EdgeInsets.all(16),
+            padding: const EdgeInsets.only(bottom: 24),
             children: [
-              for (final c in state.challenges) _challengeCard(c, state, p),
+              const SizedBox(height: 8),
+              for (final c in state.challenges) _challengeRow(c, state, p),
             ],
           ),
-          // All Clubs tab
           ListView(
-            padding: const EdgeInsets.all(16),
+            padding: const EdgeInsets.only(bottom: 24),
             children: [
-              for (final cl in state.clubs) _clubCard(cl, state, p),
+              const SizedBox(height: 8),
+              for (final cl in state.clubs) _clubRow(cl, state, p),
             ],
           ),
         ],
@@ -153,7 +150,20 @@ class _GroupsScreenState extends State<GroupsScreen>
     );
   }
 
-  Widget _challengeCard(Challenge c, VoltRunState state, VoltPalette p) {
+  Widget _sectionHeader(String title, VoltPalette p) => Container(
+        color: p.card,
+        padding: const EdgeInsets.fromLTRB(16, 16, 16, 6),
+        child: Text(
+          title,
+          style: TextStyle(
+            fontSize: 16,
+            fontWeight: FontWeight.w800,
+            color: p.textPrimary,
+          ),
+        ),
+      );
+
+  Widget _challengeRow(Challenge c, VoltRunState state, VoltPalette p) {
     final color = Color(c.accentColorHex);
     final pct = (c.completionRatio * 100).round();
     final progressStr = switch (c.metric) {
@@ -166,14 +176,10 @@ class _GroupsScreenState extends State<GroupsScreen>
     };
 
     return Container(
-      margin: const EdgeInsets.only(bottom: 12),
-      padding: const EdgeInsets.all(14),
+      padding: const EdgeInsets.fromLTRB(16, 14, 16, 14),
       decoration: BoxDecoration(
         color: p.card,
-        borderRadius: BorderRadius.circular(14),
-        border: Border.all(
-          color: c.isCompleted ? AppColors.volt : p.border,
-        ),
+        border: Border(bottom: BorderSide(color: p.border, width: 0.75)),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -181,20 +187,19 @@ class _GroupsScreenState extends State<GroupsScreen>
           Row(
             children: [
               Container(
-                width: 48,
-                height: 48,
+                width: 44,
+                height: 44,
                 alignment: Alignment.center,
                 decoration: BoxDecoration(
-                  color: color.withValues(alpha: 0.16),
-                  borderRadius: BorderRadius.circular(12),
-                  border: Border.all(color: color.withValues(alpha: 0.5)),
+                  color: color.withValues(alpha: 0.14),
+                  borderRadius: BorderRadius.circular(10),
                 ),
                 child: Text(
                   c.badgeLabel,
                   style: TextStyle(
                     color: color,
-                    fontWeight: FontWeight.w900,
-                    fontSize: 12,
+                    fontWeight: FontWeight.w800,
+                    fontSize: 11.5,
                   ),
                 ),
               ),
@@ -203,26 +208,34 @@ class _GroupsScreenState extends State<GroupsScreen>
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(c.title, style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 14.5)),
+                    Text(
+                      c.title,
+                      style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 14.5),
+                    ),
                     const SizedBox(height: 2),
                     Text(
                       '${NumberFormat.decimalPattern().format(c.participantsCount)} athletes · ${c.daysRemaining}d left',
-                      style: TextStyle(fontSize: 11.5, color: p.textTertiary),
+                      style: TextStyle(fontSize: 12, color: p.textSecondary),
                     ),
                   ],
                 ),
               ),
               if (c.isCompleted)
-                const Icon(Icons.emoji_events_rounded, color: AppColors.gold, size: 24)
+                const Icon(Icons.emoji_events_rounded, color: AppColors.gold, size: 22)
               else
-                TextButton(
+                OutlinedButton(
+                  style: OutlinedButton.styleFrom(
+                    backgroundColor: c.isJoined ? p.elevated : p.accentFill,
+                    foregroundColor: c.isJoined ? p.textPrimary : p.onAccentFill,
+                    side: BorderSide(color: c.isJoined ? p.border : p.accentFill),
+                    padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
+                    minimumSize: Size.zero,
+                    tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                  ),
                   onPressed: () => state.toggleChallengeJoin(c.id),
                   child: Text(
                     c.isJoined ? 'Joined' : 'Join',
-                    style: TextStyle(
-                      color: c.isJoined ? p.textSecondary : p.accent,
-                      fontWeight: FontWeight.w800,
-                    ),
+                    style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700),
                   ),
                 ),
             ],
@@ -234,11 +247,9 @@ class _GroupsScreenState extends State<GroupsScreen>
             borderRadius: BorderRadius.circular(999),
             child: LinearProgressIndicator(
               value: c.completionRatio,
-              minHeight: 7,
+              minHeight: 6,
               backgroundColor: p.elevated,
-              valueColor: AlwaysStoppedAnimation<Color>(
-                c.isCompleted ? AppColors.volt : color,
-              ),
+              valueColor: AlwaysStoppedAnimation<Color>(c.isCompleted ? p.accent : color),
             ),
           ),
           const SizedBox(height: 5),
@@ -247,15 +258,15 @@ class _GroupsScreenState extends State<GroupsScreen>
               Text(
                 progressStr,
                 style: AppTheme.tabular(
-                  TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: p.textPrimary),
+                  TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: p.textPrimary),
                 ),
               ),
               const Spacer(),
               Text(
-                c.isCompleted ? 'TROPHY UNLOCKED' : '$pct%',
+                c.isCompleted ? 'Completed' : '$pct%',
                 style: TextStyle(
-                  fontSize: 11,
-                  fontWeight: FontWeight.w900,
+                  fontSize: 11.5,
+                  fontWeight: FontWeight.w700,
                   color: c.isCompleted ? p.accent : p.textTertiary,
                 ),
               ),
@@ -266,43 +277,46 @@ class _GroupsScreenState extends State<GroupsScreen>
     );
   }
 
-  Widget _clubCard(Club cl, VoltRunState state, VoltPalette p) {
+  Widget _clubRow(Club cl, VoltRunState state, VoltPalette p) {
     final color = Color(cl.accentColorHex);
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 12),
-      child: Material(
-        color: p.card,
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(14),
-          side: BorderSide(color: p.border),
+    return Material(
+      color: p.card,
+      child: Container(
+        decoration: BoxDecoration(
+          border: Border(bottom: BorderSide(color: p.border, width: 0.75)),
         ),
-        clipBehavior: Clip.antiAlias,
         child: ListTile(
-        contentPadding: const EdgeInsets.all(12),
-        leading: Container(
-          width: 48,
-          height: 48,
-          decoration: BoxDecoration(
-            color: color.withValues(alpha: 0.16),
-            borderRadius: BorderRadius.circular(12),
+          contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
+          leading: Container(
+            width: 44,
+            height: 44,
+            decoration: BoxDecoration(
+              color: color.withValues(alpha: 0.14),
+              borderRadius: BorderRadius.circular(10),
+            ),
+            child: Icon(cl.sportType.icon, color: color, size: 22),
           ),
-          child: Icon(cl.sportType.icon, color: color),
-        ),
-        title: Text(cl.name, style: const TextStyle(fontWeight: FontWeight.w800)),
-        subtitle: Text(
-          '${NumberFormat.decimalPattern().format(cl.memberCount)} members · ${cl.location}\n${cl.weeklyEvent}',
-          style: TextStyle(fontSize: 12, color: p.textSecondary),
-        ),
-        isThreeLine: true,
-        trailing: ElevatedButton(
-          style: ElevatedButton.styleFrom(
-            backgroundColor: cl.isJoined ? p.elevated : AppColors.volt,
-            foregroundColor: cl.isJoined ? p.textPrimary : AppColors.darkScaffold,
-            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+          title: Text(cl.name, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 15)),
+          subtitle: Text(
+            '${NumberFormat.decimalPattern().format(cl.memberCount)} members · ${cl.location}\n${cl.weeklyEvent}',
+            style: TextStyle(fontSize: 12, color: p.textSecondary),
           ),
-          onPressed: () => state.toggleClubJoin(cl.id),
-          child: Text(cl.isJoined ? 'Joined' : 'Join', style: const TextStyle(fontSize: 12)),
-        ),
+          isThreeLine: true,
+          trailing: OutlinedButton(
+            style: OutlinedButton.styleFrom(
+              backgroundColor: cl.isJoined ? p.elevated : p.accentFill,
+              foregroundColor: cl.isJoined ? p.textPrimary : p.onAccentFill,
+              side: BorderSide(color: cl.isJoined ? p.border : p.accentFill),
+              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
+              minimumSize: Size.zero,
+              tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+            ),
+            onPressed: () => state.toggleClubJoin(cl.id),
+            child: Text(
+              cl.isJoined ? 'Joined' : 'Join',
+              style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700),
+            ),
+          ),
           onTap: () => Navigator.push(
             context,
             MaterialPageRoute<void>(

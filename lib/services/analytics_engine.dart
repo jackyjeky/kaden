@@ -228,15 +228,32 @@ class AnalyticsEngine {
       '> ${(safeMax * 0.91).round()} bpm',
     ];
 
+    final pcts = _largestRemainderPcts(counts, totalSec);
     return List.generate(5, (i) {
       return ZoneBucket(
         zone: i + 1,
         label: labels[i],
         rangeLabel: ranges[i],
         seconds: counts[i],
-        percentage: totalSec <= 0 ? 0 : counts[i] / totalSec,
+        percentage: pcts[i] / 100.0,
       );
     });
+  }
+
+  static List<int> _largestRemainderPcts(List<int> counts, int totalSec) {
+    if (totalSec <= 0) return List<int>.filled(counts.length, 0);
+    final exact = counts.map((c) => (c / totalSec) * 100.0).toList();
+    final floors = exact.map((e) => e.floor()).toList();
+    int remainder = 100 - floors.fold<int>(0, (a, b) => a + b);
+    final order = List<int>.generate(counts.length, (i) => i)
+      ..sort((a, b) => (exact[b] - floors[b]).compareTo(exact[a] - floors[a]));
+    for (int i = 0; i < order.length && remainder > 0; i++) {
+      if (counts[order[i]] > 0) {
+        floors[order[i]]++;
+        remainder--;
+      }
+    }
+    return floors;
   }
 
   static List<ZoneBucket> computePaceZones(
@@ -247,6 +264,8 @@ class AnalyticsEngine {
     final counts = List<int>.filled(5, 0);
 
     if (activity.splits.isNotEmpty) {
+      int lastZoneIdx = 0;
+      int splitTimeSum = 0;
       for (final split in activity.splits) {
         final ratio = split.paceSecPerKm / t; // <1 is faster than threshold
         final zoneIdx = ratio > 1.25
@@ -259,6 +278,12 @@ class AnalyticsEngine {
                         ? 3
                         : 4;
         counts[zoneIdx] += split.durationSec;
+        splitTimeSum += split.durationSec;
+        lastZoneIdx = zoneIdx;
+      }
+      final tailSec = activity.movingTimeSec - splitTimeSum;
+      if (tailSec > 0 && tailSec < 180) {
+        counts[lastZoneIdx] += tailSec;
       }
     } else {
       final total = activity.movingTimeSec.clamp(60, 40000);
@@ -288,13 +313,14 @@ class AnalyticsEngine {
       '< ${fmt(t * 0.95)} /km',
     ];
 
+    final pcts = _largestRemainderPcts(counts, totalSec);
     return List.generate(5, (i) {
       return ZoneBucket(
         zone: i + 1,
         label: labels[i],
         rangeLabel: ranges[i],
         seconds: counts[i],
-        percentage: totalSec <= 0 ? 0 : counts[i] / totalSec,
+        percentage: pcts[i] / 100.0,
       );
     });
   }

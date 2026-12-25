@@ -23,21 +23,21 @@ class _SplashScreenState extends State<SplashScreen>
     super.initState();
     _ctrl = AnimationController(
       vsync: this,
-      duration: const Duration(milliseconds: 900),
+      duration: const Duration(milliseconds: 700),
     );
-    _scale = CurvedAnimation(parent: _ctrl, curve: Curves.easeOutBack);
+    _scale = CurvedAnimation(parent: _ctrl, curve: Curves.easeOutCubic);
     _fade = CurvedAnimation(parent: _ctrl, curve: Curves.easeOut);
     _ctrl.forward();
     _boot();
   }
 
   Future<void> _boot() async {
-    await Future<void>.delayed(const Duration(milliseconds: 1100));
+    await Future<void>.delayed(const Duration(milliseconds: 900));
     if (!mounted) return;
     final state = VoltRunScope.of(context);
     Navigator.of(context).pushReplacement(
       PageRouteBuilder<void>(
-        transitionDuration: const Duration(milliseconds: 350),
+        transitionDuration: const Duration(milliseconds: 300),
         pageBuilder: (_, _, _) =>
             state.isSignedIn ? const MainShell() : const AuthScreen(),
         transitionsBuilder: (_, anim, _, child) =>
@@ -54,8 +54,9 @@ class _SplashScreenState extends State<SplashScreen>
 
   @override
   Widget build(BuildContext context) {
+    final p = VoltPalette.of(context);
     return Scaffold(
-      backgroundColor: AppColors.darkScaffold,
+      backgroundColor: p.card,
       body: Center(
         child: FadeTransition(
           opacity: _fade,
@@ -64,32 +65,17 @@ class _SplashScreenState extends State<SplashScreen>
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
-                Stack(
-                  alignment: Alignment.center,
-                  children: [
-                    Container(
-                      width: 112,
-                      height: 112,
-                      decoration: BoxDecoration(
-                        shape: BoxShape.circle,
-                        color: AppColors.volt.withValues(alpha: 0.08),
-                      ),
-                    ),
-                    const VoltRunLogo(size: 84),
-                  ],
-                ),
-                const SizedBox(height: 20),
-                const Text(
+                const VoltRunLogo(size: 76),
+                const SizedBox(height: 16),
+                Text(
                   'VOLTRUN',
                   style: TextStyle(
-                    color: Colors.white,
-                    fontSize: 30,
+                    color: p.textPrimary,
+                    fontSize: 24,
                     fontWeight: FontWeight.w900,
-                    letterSpacing: 3.5,
+                    letterSpacing: 2.2,
                   ),
                 ),
-                const SizedBox(height: 8),
-                const VoltRunProBadge(label: 'PRO UNLOCKED'),
               ],
             ),
           ),

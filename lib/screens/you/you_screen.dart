@@ -1,6 +1,6 @@
 import 'dart:math' as math;
-import 'package:material_ui/material_ui.dart';
 import 'package:intl/intl.dart';
+import 'package:material_ui/material_ui.dart';
 import '../../models/activity.dart';
 import '../../models/social.dart';
 import '../../services/formatters.dart';
@@ -97,11 +97,22 @@ class _YouScreenState extends State<YouScreen>
 
     return Scaffold(
       appBar: AppBar(
-        title: const Text('You'),
+        titleSpacing: 16,
+        title: Row(
+          children: [
+            AthleteAvatar(
+              initials: state.athlete.initials,
+              colorHex: state.athlete.avatarColorHex,
+              size: 28,
+            ),
+            const SizedBox(width: 10),
+            const Text('You'),
+          ],
+        ),
         actions: [
           IconButton(
             tooltip: 'Import GPX',
-            icon: const Icon(Icons.upload_file_rounded),
+            icon: const Icon(Icons.upload_file_outlined),
             onPressed: () => Navigator.push(
               context,
               MaterialPageRoute<void>(builder: (_) => const ImportGpxScreen()),
@@ -115,13 +126,10 @@ class _YouScreenState extends State<YouScreen>
               MaterialPageRoute<void>(builder: (_) => const SettingsScreen()),
             ),
           ),
+          const SizedBox(width: 4),
         ],
         bottom: TabBar(
           controller: _tabs,
-          indicatorColor: AppColors.volt,
-          labelColor: p.accent,
-          unselectedLabelColor: p.textSecondary,
-          labelStyle: const TextStyle(fontWeight: FontWeight.w800),
           tabs: const [
             Tab(text: 'Progress'),
             Tab(text: 'Activities'),
@@ -155,23 +163,20 @@ class _YouScreenState extends State<YouScreen>
     }
 
     return ListView(
-      padding: const EdgeInsets.all(14),
+      padding: const EdgeInsets.only(bottom: 28),
       children: [
-        // 12-week bar chart card
+        // Strava Progress Summary 12-week bar chart (flat edge-to-edge)
         Container(
+          color: p.card,
           padding: const EdgeInsets.all(16),
-          decoration: BoxDecoration(
-            color: p.card,
-            borderRadius: BorderRadius.circular(14),
-            border: Border.all(color: p.border),
-          ),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Row(
                 children: [
                   const Expanded(
-                    child: Text('This Week', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800)),
+                    child: Text('Progress Summary',
+                        style: TextStyle(fontSize: 16.5, fontWeight: FontWeight.w800)),
                   ),
                   _metricPill('Dist', 0, p),
                   const SizedBox(width: 4),
@@ -188,9 +193,10 @@ class _YouScreenState extends State<YouScreen>
                         ? Formatters.durationCompact(wk.movingTimeSec)
                         : '+${Formatters.elevation(wk.elevationGainM, state.units)}',
                 style: AppTheme.tabular(
-                  TextStyle(fontSize: 28, fontWeight: FontWeight.w900, color: p.accent),
+                  TextStyle(fontSize: 28, fontWeight: FontWeight.w800, color: p.textPrimary),
                 ),
               ),
+              Text('This Week', style: TextStyle(fontSize: 12, color: p.textSecondary)),
               const SizedBox(height: 14),
               SizedBox(
                 height: 92,
@@ -205,12 +211,12 @@ class _YouScreenState extends State<YouScreen>
                             mainAxisAlignment: MainAxisAlignment.end,
                             children: [
                               Container(
-                                height: math.max(6, (valOf(i) / maxV) * 70),
+                                height: math.max(5, (valOf(i) / maxV) * 70),
                                 decoration: BoxDecoration(
                                   color: i == weeks.length - 1
-                                      ? AppColors.volt
+                                      ? p.accent
                                       : p.accent.withValues(alpha: 0.3),
-                                  borderRadius: BorderRadius.circular(4),
+                                  borderRadius: BorderRadius.circular(3),
                                 ),
                               ),
                               const SizedBox(height: 4),
@@ -229,44 +235,31 @@ class _YouScreenState extends State<YouScreen>
           ),
         ),
 
-        const SizedBox(height: 12),
+        const SizedBox(height: 8),
 
-        // Fitness & Freshness Pro Chart
+        // Fitness & Freshness Pro Chart (flat)
         FitnessFreshnessChart(series: state.fitnessSeries),
 
-        const SizedBox(height: 12),
+        const SizedBox(height: 8),
 
-        // Relative Effort Target Band Card
+        // Relative Effort Card (flat)
         Container(
+          color: p.card,
           padding: const EdgeInsets.all(16),
-          decoration: BoxDecoration(
-            color: p.card,
-            borderRadius: BorderRadius.circular(14),
-            border: Border.all(color: p.border),
-          ),
           child: Row(
             children: [
-              Container(
-                width: 44,
-                height: 44,
-                decoration: BoxDecoration(
-                  color: AppColors.coral.withValues(alpha: 0.16),
-                  borderRadius: BorderRadius.circular(12),
-                ),
-                child: const Icon(Icons.local_fire_department_rounded, color: AppColors.coral),
-              ),
-              const SizedBox(width: 12),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    const Text('Weekly Relative Effort',
-                        style: TextStyle(fontWeight: FontWeight.w800, fontSize: 14.5)),
+                    const Text('Relative Effort',
+                        style: TextStyle(fontWeight: FontWeight.w800, fontSize: 16)),
+                    const SizedBox(height: 2),
                     Text(
                       wk.relativeEffort >= 120
                           ? 'Building steadily inside your optimal band.'
-                          : 'Room to push one more tempo or long run.',
-                      style: TextStyle(fontSize: 12, color: p.textSecondary),
+                          : 'Room to add one more tempo or long run.',
+                      style: TextStyle(fontSize: 12.5, color: p.textSecondary),
                     ),
                   ],
                 ),
@@ -274,16 +267,15 @@ class _YouScreenState extends State<YouScreen>
               Text(
                 '${wk.relativeEffort}',
                 style: AppTheme.tabular(
-                  const TextStyle(fontSize: 26, fontWeight: FontWeight.w900, color: AppColors.coral),
+                  TextStyle(fontSize: 28, fontWeight: FontWeight.w800, color: p.accent),
                 ),
               ),
             ],
           ),
         ),
 
-        const SizedBox(height: 12),
+        const SizedBox(height: 8),
 
-        // Training Log bubble grid
         TrainingLogGrid(
           ownActivities: state.ownActivities,
           units: state.units,
@@ -295,30 +287,26 @@ class _YouScreenState extends State<YouScreen>
           ),
         ),
 
-        const SizedBox(height: 12),
+        const SizedBox(height: 8),
 
-        // Goals Progress Rings
+        // Goals Progress Rings (flat)
         Container(
+          color: p.card,
           padding: const EdgeInsets.all(16),
-          decoration: BoxDecoration(
-            color: p.card,
-            borderRadius: BorderRadius.circular(14),
-            border: Border.all(color: p.border),
-          ),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Row(
                 children: [
                   const Expanded(
-                    child: Text('Pro Goals', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800)),
+                    child: Text('Goals', style: TextStyle(fontSize: 16.5, fontWeight: FontWeight.w800)),
                   ),
                   TextButton(
                     onPressed: () => Navigator.push(
                       context,
                       MaterialPageRoute<void>(builder: (_) => const GoalsScreen()),
                     ),
-                    child: Text('Manage', style: TextStyle(color: p.accent, fontWeight: FontWeight.w800)),
+                    child: Text('Manage', style: TextStyle(color: p.accent, fontWeight: FontWeight.w700)),
                   ),
                 ],
               ),
@@ -327,24 +315,20 @@ class _YouScreenState extends State<YouScreen>
           ),
         ),
 
-        const SizedBox(height: 12),
+        const SizedBox(height: 8),
 
-        // Best Efforts / Personal Records
+        // Best Efforts / Personal Records (flat)
         Container(
+          color: p.card,
           padding: const EdgeInsets.all(16),
-          decoration: BoxDecoration(
-            color: p.card,
-            borderRadius: BorderRadius.circular(14),
-            border: Border.all(color: p.border),
-          ),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               const Row(
                 children: [
-                  Text('Best Efforts', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800)),
+                  Text('Best Efforts', style: TextStyle(fontSize: 16.5, fontWeight: FontWeight.w800)),
                   SizedBox(width: 8),
-                  VoltRunProBadge(compact: true, label: 'PRs'),
+                  VoltRunProBadge(compact: true, label: 'PRO'),
                 ],
               ),
               const SizedBox(height: 8),
@@ -352,16 +336,16 @@ class _YouScreenState extends State<YouScreen>
                 ListTile(
                   dense: true,
                   contentPadding: EdgeInsets.zero,
-                  leading: const Icon(Icons.military_tech_rounded, color: AppColors.gold),
-                  title: Text(pr.label, style: const TextStyle(fontWeight: FontWeight.w800)),
+                  leading: const Icon(Icons.military_tech_outlined, color: AppColors.gold),
+                  title: Text(pr.label, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 14)),
                   subtitle: Text(
                     '${Formatters.pace(pr.paceSecPerKm, state.units)} · ${DateFormat('MMM d, y').format(pr.date)}',
-                    style: TextStyle(fontSize: 11.5, color: p.textTertiary),
+                    style: TextStyle(fontSize: 12, color: p.textSecondary),
                   ),
                   trailing: Text(
                     Formatters.duration(pr.timeSec),
                     style: AppTheme.tabular(
-                      TextStyle(fontWeight: FontWeight.w900, fontSize: 15, color: p.accent),
+                      TextStyle(fontWeight: FontWeight.w700, fontSize: 15, color: p.textPrimary),
                     ),
                   ),
                   onTap: () => Navigator.push(
@@ -392,15 +376,15 @@ class _YouScreenState extends State<YouScreen>
       GoalMetric.elevationM => 'Elevation',
     };
     return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 7),
+      padding: const EdgeInsets.symmetric(vertical: 8),
       child: Row(
         children: [
           SizedBox(
-            width: 38,
-            height: 38,
+            width: 36,
+            height: 36,
             child: CircularProgressIndicator(
               value: ratio,
-              strokeWidth: 4.5,
+              strokeWidth: 4,
               backgroundColor: p.elevated,
               valueColor: AlwaysStoppedAnimation<Color>(p.accent),
             ),
@@ -424,7 +408,7 @@ class _YouScreenState extends State<YouScreen>
           Text(
             '${(ratio * 100).round()}%',
             style: AppTheme.tabular(
-              TextStyle(fontWeight: FontWeight.w900, color: p.accent),
+              TextStyle(fontWeight: FontWeight.w700, color: p.accent),
             ),
           ),
         ],
@@ -443,71 +427,84 @@ class _YouScreenState extends State<YouScreen>
     }).toList();
 
     return ListView(
-      padding: const EdgeInsets.all(14),
+      padding: const EdgeInsets.only(bottom: 24),
       children: [
-        TextField(
-          onChanged: (v) => setState(() => _actSearch = v),
-          decoration: const InputDecoration(
-            hintText: 'Filter your activities...',
-            prefixIcon: Icon(Icons.search_rounded),
-            isDense: true,
-          ),
-        ),
-        const SizedBox(height: 10),
-        Row(
-          children: [
-            Expanded(
-              child: OutlinedButton.icon(
-                onPressed: () => Navigator.push(
-                  context,
-                  MaterialPageRoute<void>(builder: (_) => const ManualActivityScreen()),
-                ),
-                icon: const Icon(Icons.add_rounded, size: 18),
-                label: const Text('Manual Log'),
-              ),
-            ),
-            const SizedBox(width: 8),
-            Expanded(
-              child: ElevatedButton.icon(
-                onPressed: () => Navigator.push(
-                  context,
-                  MaterialPageRoute<void>(builder: (_) => const ImportGpxScreen()),
-                ),
-                icon: const Icon(Icons.upload_file_rounded, size: 18),
-                label: const Text('Import GPX'),
-              ),
-            ),
-          ],
-        ),
-        const SizedBox(height: 10),
-        SingleChildScrollView(
-          scrollDirection: Axis.horizontal,
-          child: Row(
+        Container(
+          color: p.card,
+          padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
+          child: Column(
             children: [
-              _sportChip('All', null, p),
-              _sportChip('Run', SportType.run, p),
-              _sportChip('Trail', SportType.trailRun, p),
-              _sportChip('Ride', SportType.ride, p),
+              TextField(
+                onChanged: (v) => setState(() => _actSearch = v),
+                decoration: const InputDecoration(
+                  hintText: 'Filter your activities',
+                  prefixIcon: Icon(Icons.search_rounded),
+                  isDense: true,
+                ),
+              ),
+              const SizedBox(height: 10),
+              Row(
+                children: [
+                  Expanded(
+                    child: OutlinedButton.icon(
+                      onPressed: () => Navigator.push(
+                        context,
+                        MaterialPageRoute<void>(builder: (_) => const ManualActivityScreen()),
+                      ),
+                      icon: const Icon(Icons.add_rounded, size: 18),
+                      label: const Text('Manual Log'),
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: ElevatedButton.icon(
+                      onPressed: () => Navigator.push(
+                        context,
+                        MaterialPageRoute<void>(builder: (_) => const ImportGpxScreen()),
+                      ),
+                      icon: const Icon(Icons.upload_file_rounded, size: 18),
+                      label: const Text('Import GPX'),
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 8),
+              SingleChildScrollView(
+                scrollDirection: Axis.horizontal,
+                child: Row(
+                  children: [
+                    _sportChip('All', null, p),
+                    _sportChip('Run', SportType.run, p),
+                    _sportChip('Trail', SportType.trailRun, p),
+                    _sportChip('Ride', SportType.ride, p),
+                  ],
+                ),
+              ),
             ],
           ),
         ),
         const SizedBox(height: 8),
         for (final a in filtered)
-          Card(
-            margin: const EdgeInsets.only(bottom: 8),
-            child: ListTile(
-              leading: Icon(a.sportType.icon, color: p.accent),
-              title: Text(a.title, style: const TextStyle(fontWeight: FontWeight.w800)),
-              subtitle: Text(
-                '${Formatters.relativeDate(a.startedAt)}\n${Formatters.distance(a.distanceM, state.units)} · ${Formatters.pace(a.avgPaceSecPerKm, state.units)} · ${Formatters.duration(a.movingTimeSec)}',
-                style: TextStyle(fontSize: 12, color: p.textSecondary),
+          Material(
+            color: p.card,
+            child: Container(
+              decoration: BoxDecoration(
+                border: Border(bottom: BorderSide(color: p.border, width: 0.75)),
               ),
-              isThreeLine: true,
-              trailing: const Icon(Icons.chevron_right_rounded),
-              onTap: () => Navigator.push(
-                context,
-                MaterialPageRoute<void>(
-                  builder: (_) => ActivityDetailScreen(activityId: a.id),
+              child: ListTile(
+                leading: Icon(a.sportType.icon, color: p.textSecondary),
+                title: Text(a.title, style: const TextStyle(fontWeight: FontWeight.w700)),
+                subtitle: Text(
+                  '${Formatters.relativeDate(a.startedAt)}\n${Formatters.distance(a.distanceM, state.units)} · ${Formatters.pace(a.avgPaceSecPerKm, state.units)} · ${Formatters.duration(a.movingTimeSec)}',
+                  style: TextStyle(fontSize: 12, color: p.textSecondary),
+                ),
+                isThreeLine: true,
+                trailing: Icon(Icons.chevron_right_rounded, color: p.textTertiary),
+                onTap: () => Navigator.push(
+                  context,
+                  MaterialPageRoute<void>(
+                    builder: (_) => ActivityDetailScreen(activityId: a.id),
+                  ),
                 ),
               ),
             ),
@@ -522,15 +519,11 @@ class _YouScreenState extends State<YouScreen>
         state.challenges.where((c) => c.isCompleted).toList();
 
     return ListView(
-      padding: const EdgeInsets.all(14),
+      padding: const EdgeInsets.only(bottom: 28),
       children: [
         Container(
-          padding: const EdgeInsets.all(18),
-          decoration: BoxDecoration(
-            color: p.card,
-            borderRadius: BorderRadius.circular(16),
-            border: Border.all(color: p.border),
-          ),
+          color: p.card,
+          padding: const EdgeInsets.all(16),
           child: Column(
             children: [
               Row(
@@ -538,8 +531,7 @@ class _YouScreenState extends State<YouScreen>
                   AthleteAvatar(
                     initials: ath.initials,
                     colorHex: ath.avatarColorHex,
-                    size: 64,
-                    showProRing: true,
+                    size: 62,
                   ),
                   const SizedBox(width: 14),
                   Expanded(
@@ -553,7 +545,7 @@ class _YouScreenState extends State<YouScreen>
                                 ath.name,
                                 maxLines: 1,
                                 overflow: TextOverflow.ellipsis,
-                                style: const TextStyle(fontSize: 19, fontWeight: FontWeight.w900),
+                                style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w800),
                               ),
                             ),
                             const SizedBox(width: 6),
@@ -575,56 +567,49 @@ class _YouScreenState extends State<YouScreen>
                 const SizedBox(height: 10),
                 Align(
                   alignment: Alignment.centerLeft,
-                  child: Text(ath.bio, style: TextStyle(color: p.textSecondary, fontSize: 13)),
+                  child: Text(ath.bio, style: TextStyle(color: p.textSecondary, fontSize: 13.5)),
                 ),
               ],
-              const SizedBox(height: 14),
+              const SizedBox(height: 16),
               Row(
-                mainAxisAlignment: MainAxisAlignment.spaceAround,
                 children: [
-                  _profileCounter('Following', '${ath.followingCount}', p),
-                  _profileCounter('Followers', '${ath.followersCount}', p),
-                  _profileCounter('Activities', '${state.ownActivities.length}', p),
+                  Expanded(child: _profileCounter('Following', '${ath.followingCount}', p)),
+                  Expanded(child: _profileCounter('Followers', '${ath.followersCount}', p)),
+                  Expanded(child: _profileCounter('Activities', '${state.ownActivities.length}', p)),
                 ],
               ),
             ],
           ),
         ),
-        const SizedBox(height: 12),
+        const SizedBox(height: 8),
 
-        // YTD & All-Time Stats
+        // Statistics table (flat edge-to-edge)
         Container(
+          color: p.card,
           padding: const EdgeInsets.all(16),
-          decoration: BoxDecoration(
-            color: p.card,
-            borderRadius: BorderRadius.circular(14),
-            border: Border.all(color: p.border),
-          ),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              const Text('Statistics', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800)),
+              const Text('Statistics', style: TextStyle(fontSize: 16.5, fontWeight: FontWeight.w800)),
               const SizedBox(height: 12),
               Row(
                 children: [
                   Expanded(
-                    child: _statBox('YTD Distance', Formatters.distance(state.ytdDistanceKm * 1000, state.units, decimals: 1), p.accent, p),
+                    child: _statBox('YTD Distance', Formatters.distance(state.ytdDistanceKm * 1000, state.units, decimals: 1), p),
                   ),
-                  const SizedBox(width: 8),
                   Expanded(
-                    child: _statBox('All-Time', Formatters.distance(state.allTimeDistanceKm * 1000, state.units, decimals: 1), p.textPrimary, p),
+                    child: _statBox('All-Time', Formatters.distance(state.allTimeDistanceKm * 1000, state.units, decimals: 1), p),
                   ),
                 ],
               ),
-              const SizedBox(height: 8),
+              const SizedBox(height: 12),
               Row(
                 children: [
                   Expanded(
-                    child: _statBox('Total Elev', '+${Formatters.elevation(state.allTimeElevationM, state.units)}', AppColors.emerald, p),
+                    child: _statBox('Total Elev', '+${Formatters.elevation(state.allTimeElevationM, state.units)}', p),
                   ),
-                  const SizedBox(width: 8),
                   Expanded(
-                    child: _statBox('Total Time', Formatters.durationCompact(state.allTimeMovingSec), p.textPrimary, p),
+                    child: _statBox('Total Time', Formatters.durationCompact(state.allTimeMovingSec), p),
                   ),
                 ],
               ),
@@ -632,24 +617,19 @@ class _YouScreenState extends State<YouScreen>
           ),
         ),
 
-        const SizedBox(height: 12),
+        const SizedBox(height: 8),
 
-        // Trophy Case
         Container(
+          color: p.card,
           padding: const EdgeInsets.all(16),
-          decoration: BoxDecoration(
-            color: p.card,
-            borderRadius: BorderRadius.circular(14),
-            border: Border.all(color: p.border),
-          ),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Text('Trophy Case (${completedChallenges.length})',
-                  style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800)),
+                  style: const TextStyle(fontSize: 16.5, fontWeight: FontWeight.w800)),
               const SizedBox(height: 10),
               if (completedChallenges.isEmpty)
-                Text('Keep logging runs to unlock monthly shields!',
+                Text('Keep logging runs to unlock monthly shields.',
                     style: TextStyle(color: p.textSecondary))
               else
                 Wrap(
@@ -658,18 +638,17 @@ class _YouScreenState extends State<YouScreen>
                   children: [
                     for (final c in completedChallenges)
                       Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+                        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
                         decoration: BoxDecoration(
-                          color: Color(c.accentColorHex).withValues(alpha: 0.16),
-                          borderRadius: BorderRadius.circular(12),
-                          border: Border.all(color: Color(c.accentColorHex).withValues(alpha: 0.55)),
+                          color: Color(c.accentColorHex).withValues(alpha: 0.12),
+                          borderRadius: BorderRadius.circular(8),
                         ),
                         child: Row(
                           mainAxisSize: MainAxisSize.min,
                           children: [
-                            Icon(Icons.emoji_events_rounded, color: Color(c.accentColorHex), size: 18),
+                            Icon(Icons.emoji_events_rounded, color: Color(c.accentColorHex), size: 17),
                             const SizedBox(width: 6),
-                            Text(c.badgeLabel, style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 12.5)),
+                            Text(c.badgeLabel, style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 12.5)),
                           ],
                         ),
                       ),
@@ -679,45 +658,46 @@ class _YouScreenState extends State<YouScreen>
           ),
         ),
 
-        const SizedBox(height: 12),
+        const SizedBox(height: 8),
 
-        // Gear shortcut card
-        Card(
-          child: ListTile(
-            leading: Icon(Icons.directions_run_rounded, color: p.accent),
-            title: const Text('Gear Tracker', style: TextStyle(fontWeight: FontWeight.w800)),
-            subtitle: Text('${state.gear.length} shoes & bikes tracked'),
-            trailing: const Icon(Icons.chevron_right_rounded),
-            onTap: () => Navigator.push(
-              context,
-              MaterialPageRoute<void>(builder: (_) => const GearScreen()),
-            ),
-          ),
-        ),
-        const SizedBox(height: 8),
-        Card(
-          child: ListTile(
-            leading: Icon(Icons.flag_rounded, color: p.accent),
-            title: const Text('Training Goals', style: TextStyle(fontWeight: FontWeight.w800)),
-            subtitle: Text('${state.goals.length} active weekly & yearly goals'),
-            trailing: const Icon(Icons.chevron_right_rounded),
-            onTap: () => Navigator.push(
-              context,
-              MaterialPageRoute<void>(builder: (_) => const GoalsScreen()),
-            ),
-          ),
-        ),
-        const SizedBox(height: 8),
-        Card(
-          child: ListTile(
-            leading: Icon(Icons.settings_outlined, color: p.accent),
-            title: const Text('Settings & Privacy Zones', style: TextStyle(fontWeight: FontWeight.w800)),
-            subtitle: const Text('Theme, Metric/Imperial, HR Zones, Export'),
-            trailing: const Icon(Icons.chevron_right_rounded),
-            onTap: () => Navigator.push(
-              context,
-              MaterialPageRoute<void>(builder: (_) => const SettingsScreen()),
-            ),
+        // Flat Strava menu list
+        Material(
+          color: p.card,
+          child: Column(
+            children: [
+              ListTile(
+                leading: Icon(Icons.directions_run_rounded, color: p.textSecondary),
+                title: const Text('Gear', style: TextStyle(fontWeight: FontWeight.w600)),
+                subtitle: Text('${state.gear.length} shoes & bikes tracked'),
+                trailing: Icon(Icons.chevron_right_rounded, color: p.textTertiary),
+                onTap: () => Navigator.push(
+                  context,
+                  MaterialPageRoute<void>(builder: (_) => const GearScreen()),
+                ),
+              ),
+              Divider(height: 1, color: p.border, indent: 56),
+              ListTile(
+                leading: Icon(Icons.flag_outlined, color: p.textSecondary),
+                title: const Text('Goals', style: TextStyle(fontWeight: FontWeight.w600)),
+                subtitle: Text('${state.goals.length} active weekly & yearly goals'),
+                trailing: Icon(Icons.chevron_right_rounded, color: p.textTertiary),
+                onTap: () => Navigator.push(
+                  context,
+                  MaterialPageRoute<void>(builder: (_) => const GoalsScreen()),
+                ),
+              ),
+              Divider(height: 1, color: p.border, indent: 56),
+              ListTile(
+                leading: Icon(Icons.settings_outlined, color: p.textSecondary),
+                title: const Text('Settings & Privacy', style: TextStyle(fontWeight: FontWeight.w600)),
+                subtitle: const Text('Appearance, units, HR zones, privacy'),
+                trailing: Icon(Icons.chevron_right_rounded, color: p.textTertiary),
+                onTap: () => Navigator.push(
+                  context,
+                  MaterialPageRoute<void>(builder: (_) => const SettingsScreen()),
+                ),
+              ),
+            ],
           ),
         ),
       ],
@@ -730,17 +710,17 @@ class _YouScreenState extends State<YouScreen>
       onTap: () => setState(() => _chartMetric = idx),
       borderRadius: BorderRadius.circular(999),
       child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
+        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
         decoration: BoxDecoration(
-          color: active ? p.accentFill : p.elevated,
+          color: active ? p.accentSoft : p.elevated,
           borderRadius: BorderRadius.circular(999),
         ),
         child: Text(
           label,
           style: TextStyle(
-            fontSize: 11,
-            fontWeight: FontWeight.w800,
-            color: active ? p.onAccentFill : p.textSecondary,
+            fontSize: 11.5,
+            fontWeight: FontWeight.w700,
+            color: active ? p.accentText : p.textSecondary,
           ),
         ),
       ),
@@ -754,11 +734,11 @@ class _YouScreenState extends State<YouScreen>
       child: ChoiceChip(
         label: Text(label),
         selected: active,
-        selectedColor: p.accentFill,
+        selectedColor: p.accentSoft,
         labelStyle: TextStyle(
           fontSize: 12,
-          fontWeight: FontWeight.w800,
-          color: active ? p.onAccentFill : p.textSecondary,
+          fontWeight: FontWeight.w700,
+          color: active ? p.accentText : p.textSecondary,
         ),
         onSelected: (_) => setState(() => _actSportFilter = type),
       ),
@@ -766,31 +746,24 @@ class _YouScreenState extends State<YouScreen>
   }
 
   Widget _profileCounter(String label, String val, VoltPalette p) => Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(val, style: AppTheme.tabular(const TextStyle(fontSize: 18, fontWeight: FontWeight.w900))),
-          Text(label, style: TextStyle(fontSize: 11.5, color: p.textSecondary)),
+          Text(label, style: TextStyle(fontSize: 12, color: p.textSecondary)),
+          Text(val, style: AppTheme.tabular(const TextStyle(fontSize: 19, fontWeight: FontWeight.w800))),
         ],
       );
 
-  Widget _statBox(String label, String val, Color color, VoltPalette p) => Container(
-        padding: const EdgeInsets.all(12),
-        decoration: BoxDecoration(
-          color: p.elevated,
-          borderRadius: BorderRadius.circular(10),
-          border: Border.all(color: p.border),
-        ),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(label, style: TextStyle(fontSize: 11, color: p.textTertiary)),
-            const SizedBox(height: 2),
-            Text(
-              val,
-              style: AppTheme.tabular(
-                TextStyle(fontSize: 18, fontWeight: FontWeight.w900, color: color),
-              ),
+  Widget _statBox(String label, String val, VoltPalette p) => Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(label, style: TextStyle(fontSize: 12, color: p.textSecondary)),
+          const SizedBox(height: 2),
+          Text(
+            val,
+            style: AppTheme.tabular(
+              TextStyle(fontSize: 20, fontWeight: FontWeight.w700, color: p.textPrimary),
             ),
-          ],
-        ),
+          ),
+        ],
       );
 }

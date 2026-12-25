@@ -16,7 +16,13 @@ import 'search_screen.dart';
 
 class HomeScreen extends StatefulWidget {
   final VoidCallback onOpenRecord;
-  const HomeScreen({super.key, required this.onOpenRecord});
+  final VoidCallback? onOpenYou;
+
+  const HomeScreen({
+    super.key,
+    required this.onOpenRecord,
+    this.onOpenYou,
+  });
 
   @override
   State<HomeScreen> createState() => _HomeScreenState();
@@ -25,38 +31,83 @@ class HomeScreen extends StatefulWidget {
 class _HomeScreenState extends State<HomeScreen> {
   int _feedFilter = 0; // 0: Following, 1: You, 2: Clubs
 
-  void _openQuickActions() {
+  static const List<String> _filterLabels = ['Following', 'You', 'Clubs'];
+
+  void _openFeedSwitcher() {
     final p = VoltPalette.of(context);
     showModalBottomSheet<void>(
       context: context,
       builder: (_) => SafeArea(
         child: Padding(
-          padding: const EdgeInsets.fromLTRB(16, 12, 16, 20),
+          padding: const EdgeInsets.fromLTRB(0, 10, 0, 12),
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
               Container(
-                width: 38,
+                width: 36,
                 height: 4,
                 decoration: BoxDecoration(
                   color: p.border,
                   borderRadius: BorderRadius.circular(999),
                 ),
               ),
-              const SizedBox(height: 16),
+              const SizedBox(height: 10),
+              for (int i = 0; i < _filterLabels.length; i++)
+                ListTile(
+                  title: Text(
+                    _filterLabels[i],
+                    style: TextStyle(
+                      fontWeight: _feedFilter == i ? FontWeight.w800 : FontWeight.w600,
+                      color: _feedFilter == i ? p.accent : p.textPrimary,
+                    ),
+                  ),
+                  trailing: _feedFilter == i
+                      ? Icon(Icons.check_rounded, color: p.accent)
+                      : null,
+                  onTap: () {
+                    setState(() => _feedFilter = i);
+                    Navigator.pop(context);
+                  },
+                ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  void _openQuickActions() {
+    final p = VoltPalette.of(context);
+    showModalBottomSheet<void>(
+      context: context,
+      builder: (_) => SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(16, 10, 16, 18),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Container(
+                width: 36,
+                height: 4,
+                decoration: BoxDecoration(
+                  color: p.border,
+                  borderRadius: BorderRadius.circular(999),
+                ),
+              ),
+              const SizedBox(height: 14),
               const Align(
                 alignment: Alignment.centerLeft,
                 child: Text(
-                  'Quick Actions',
-                  style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800),
+                  'Create Activity',
+                  style: TextStyle(fontSize: 17, fontWeight: FontWeight.w800),
                 ),
               ),
-              const SizedBox(height: 12),
+              const SizedBox(height: 8),
               _quickTile(
                 Icons.radio_button_checked_rounded,
-                'Record Live Activity',
-                'Start GPS tracking or indoor demo simulator',
-                AppColors.volt,
+                'Record Activity',
+                'Track your run, ride, or walk with GPS',
+                p,
                 () {
                   Navigator.pop(context);
                   widget.onOpenRecord();
@@ -64,9 +115,9 @@ class _HomeScreenState extends State<HomeScreen> {
               ),
               _quickTile(
                 Icons.upload_file_rounded,
-                'Import GPX / TCX File',
-                'Analyze real watch tracks or try a 1-tap sample GPX',
-                AppColors.cyan,
+                'Import GPX / TCX',
+                'Upload watch files or load a sample run',
+                p,
                 () {
                   Navigator.pop(context);
                   Navigator.push(
@@ -78,10 +129,10 @@ class _HomeScreenState extends State<HomeScreen> {
                 },
               ),
               _quickTile(
-                Icons.edit_note_rounded,
-                'Log Manual Activity',
-                'Add treadmill, race, or cross-training manually',
-                AppColors.emerald,
+                Icons.edit_outlined,
+                'Manual Entry',
+                'Log treadmill, race, or cross-training',
+                p,
                 () {
                   Navigator.pop(context);
                   Navigator.push(
@@ -103,24 +154,23 @@ class _HomeScreenState extends State<HomeScreen> {
     IconData icon,
     String title,
     String subtitle,
-    Color color,
+    VoltPalette p,
     VoidCallback onTap,
   ) {
-    final p = VoltPalette.of(context);
     return ListTile(
-      contentPadding: const EdgeInsets.symmetric(horizontal: 6, vertical: 4),
+      contentPadding: const EdgeInsets.symmetric(horizontal: 4, vertical: 2),
       leading: Container(
-        width: 42,
-        height: 42,
+        width: 40,
+        height: 40,
         decoration: BoxDecoration(
-          color: color.withValues(alpha: 0.16),
-          borderRadius: BorderRadius.circular(12),
+          color: p.elevated,
+          shape: BoxShape.circle,
         ),
-        child: Icon(icon, color: color == AppColors.volt && !p.isDark ? AppColors.voltInkLight : color),
+        child: Icon(icon, color: p.accent, size: 21),
       ),
-      title: Text(title, style: const TextStyle(fontWeight: FontWeight.w700)),
-      subtitle: Text(subtitle, style: TextStyle(fontSize: 12, color: p.textSecondary)),
-      trailing: const Icon(Icons.chevron_right_rounded),
+      title: Text(title, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 15)),
+      subtitle: Text(subtitle, style: TextStyle(fontSize: 12.5, color: p.textSecondary)),
+      trailing: Icon(Icons.chevron_right_rounded, color: p.textTertiary),
       onTap: onTap,
     );
   }
@@ -140,7 +190,31 @@ class _HomeScreenState extends State<HomeScreen> {
     return Scaffold(
       appBar: AppBar(
         titleSpacing: 16,
-        title: const VoltRunWordmark(logoSize: 28),
+        title: InkWell(
+          onTap: _openFeedSwitcher,
+          borderRadius: BorderRadius.circular(8),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(vertical: 4, horizontal: 2),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                const VoltRunLogo(size: 24),
+                const SizedBox(width: 8),
+                Text(
+                  _feedFilter == 0 ? 'Home' : _filterLabels[_feedFilter],
+                  style: TextStyle(
+                    fontSize: 20,
+                    fontWeight: FontWeight.w800,
+                    letterSpacing: -0.4,
+                    color: p.textPrimary,
+                  ),
+                ),
+                const SizedBox(width: 2),
+                Icon(Icons.keyboard_arrow_down_rounded, color: p.textPrimary, size: 22),
+              ],
+            ),
+          ),
+        ),
         actions: [
           IconButton(
             tooltip: 'Search',
@@ -170,90 +244,100 @@ class _HomeScreenState extends State<HomeScreen> {
               ),
               if (unread > 0)
                 Positioned(
-                  right: 8,
-                  top: 8,
+                  right: 10,
+                  top: 11,
                   child: Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 1),
+                    width: 8,
+                    height: 8,
                     decoration: BoxDecoration(
-                      color: AppColors.volt,
-                      borderRadius: BorderRadius.circular(999),
-                    ),
-                    child: Text(
-                      '$unread',
-                      style: const TextStyle(
-                        color: AppColors.darkScaffold,
-                        fontSize: 9.5,
-                        fontWeight: FontWeight.w900,
-                      ),
+                      color: p.accent,
+                      shape: BoxShape.circle,
+                      border: Border.all(color: p.card, width: 1.5),
                     ),
                   ),
                 ),
             ],
           ),
+          const SizedBox(width: 4),
         ],
       ),
       body: RefreshIndicator(
-        color: AppColors.volt,
+        color: p.accent,
         backgroundColor: p.card,
         onRefresh: () async {
-          await Future<void>.delayed(const Duration(milliseconds: 350));
+          await Future<void>.delayed(const Duration(milliseconds: 300));
           if (mounted) setState(() {});
         },
         child: CustomScrollView(
           slivers: [
-            // Feed Filter Bar (Following / You / Clubs)
+            // Edge-to-edge Strava "Your Weekly Snapshot" flat cell
             SliverToBoxAdapter(
-              child: Container(
-                color: p.card,
-                padding: const EdgeInsets.fromLTRB(16, 4, 16, 12),
-                child: Row(
-                  children: [
-                    _filterPill('Following', 0),
-                    const SizedBox(width: 8),
-                    _filterPill('You', 1),
-                    const SizedBox(width: 8),
-                    _filterPill('Clubs', 2),
-                  ],
-                ),
-              ),
-            ),
-
-            // Weekly Pro Snapshot Strip
-            SliverToBoxAdapter(
-              child: Container(
-                margin: const EdgeInsets.fromLTRB(12, 10, 12, 10),
-                padding: const EdgeInsets.all(14),
-                decoration: BoxDecoration(
+              child: Padding(
+                padding: const EdgeInsets.only(bottom: 8),
+                child: Material(
                   color: p.card,
-                  borderRadius: BorderRadius.circular(14),
-                  border: Border.all(color: p.accent.withValues(alpha: 0.35)),
-                ),
-                child: Row(
-                  children: [
-                    Expanded(
-                      child: _snapStat(
-                        'THIS WEEK',
-                        Formatters.distance(wk.distanceKm * 1000, state.units, decimals: 1),
-                        p.accent,
+                  child: InkWell(
+                    onTap: widget.onOpenYou,
+                    child: Padding(
+                      padding: const EdgeInsets.fromLTRB(16, 14, 14, 16),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Row(
+                            children: [
+                              AthleteAvatar(
+                                initials: state.athlete.initials,
+                                colorHex: state.athlete.avatarColorHex,
+                                size: 28,
+                              ),
+                              const SizedBox(width: 10),
+                              const Expanded(
+                                child: Text(
+                                  'Your Weekly Snapshot',
+                                  style: TextStyle(
+                                    fontSize: 15,
+                                    fontWeight: FontWeight.w700,
+                                    letterSpacing: -0.2,
+                                  ),
+                                ),
+                              ),
+                              Icon(Icons.chevron_right_rounded, color: p.textTertiary, size: 20),
+                            ],
+                          ),
+                          const SizedBox(height: 14),
+                          Row(
+                            children: [
+                              Expanded(
+                                child: _snapStat(
+                                  'Activities',
+                                  '${wk.activityCount}',
+                                  p,
+                                ),
+                              ),
+                              Expanded(
+                                child: _snapStat(
+                                  'Time',
+                                  Formatters.durationCompact(wk.movingTimeSec),
+                                  p,
+                                ),
+                              ),
+                              Expanded(
+                                child: _snapStat(
+                                  'Distance',
+                                  Formatters.distance(
+                                    wk.distanceKm * 1000,
+                                    state.units,
+                                    decimals: 1,
+                                  ),
+                                  p,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ],
                       ),
                     ),
-                    _vDiv(p),
-                    Expanded(
-                      child: _snapStat(
-                        'TIME',
-                        Formatters.durationCompact(wk.movingTimeSec),
-                        p.textPrimary,
-                      ),
-                    ),
-                    _vDiv(p),
-                    Expanded(
-                      child: _snapStat(
-                        'EFFORT',
-                        '${wk.relativeEffort}',
-                        AppColors.coral,
-                      ),
-                    ),
-                  ],
+                  ),
                 ),
               ),
             ),
@@ -267,7 +351,7 @@ class _HomeScreenState extends State<HomeScreen> {
                     child: Column(
                       mainAxisSize: MainAxisSize.min,
                       children: [
-                        Icon(Icons.directions_run_rounded, size: 48, color: p.textTertiary),
+                        Icon(Icons.directions_run_rounded, size: 44, color: p.textTertiary),
                         const SizedBox(height: 12),
                         const Text(
                           'No activities here yet',
@@ -275,7 +359,7 @@ class _HomeScreenState extends State<HomeScreen> {
                         ),
                         const SizedBox(height: 6),
                         Text(
-                          'Record a run or import a GPX file to kick off your feed.',
+                          'Record an activity or import a GPX file to see it in your feed.',
                           textAlign: TextAlign.center,
                           style: TextStyle(color: p.textSecondary),
                         ),
@@ -317,56 +401,31 @@ class _HomeScreenState extends State<HomeScreen> {
     );
   }
 
-  Widget _filterPill(String label, int idx) {
-    final p = VoltPalette.of(context);
-    final active = _feedFilter == idx;
-    return InkWell(
-      onTap: () => setState(() => _feedFilter = idx),
-      borderRadius: BorderRadius.circular(999),
-      child: AnimatedContainer(
-        duration: const Duration(milliseconds: 180),
-        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 7),
-        decoration: BoxDecoration(
-          color: active ? p.accentFill : p.elevated,
-          borderRadius: BorderRadius.circular(999),
-          border: Border.all(color: active ? p.accentFill : p.border),
-        ),
-        child: Text(
-          label,
-          style: TextStyle(
-            fontSize: 12.5,
-            fontWeight: FontWeight.w800,
-            color: active ? p.onAccentFill : p.textSecondary,
-          ),
-        ),
-      ),
-    );
-  }
-
-  Widget _snapStat(String label, String value, Color valueColor) {
+  Widget _snapStat(String label, String value, VoltPalette p) {
     return Column(
-      crossAxisAlignment: CrossAxisAlignment.center,
+      crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Text(
           label,
           style: TextStyle(
-            fontSize: 9.5,
-            fontWeight: FontWeight.w800,
-            letterSpacing: 0.7,
-            color: VoltPalette.of(context).textTertiary,
+            fontSize: 12,
+            fontWeight: FontWeight.w500,
+            color: p.textSecondary,
           ),
         ),
         const SizedBox(height: 2),
         Text(
           value,
           style: AppTheme.tabular(
-            TextStyle(fontSize: 16.5, fontWeight: FontWeight.w900, color: valueColor),
+            TextStyle(
+              fontSize: 19,
+              fontWeight: FontWeight.w700,
+              color: p.textPrimary,
+              letterSpacing: -0.3,
+            ),
           ),
         ),
       ],
     );
   }
-
-  Widget _vDiv(VoltPalette p) =>
-      Container(width: 1, height: 28, color: p.border);
 }

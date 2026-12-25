@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:math' as math;
 import 'package:material_ui/material_ui.dart';
+import 'package:share_plus/share_plus.dart';
 import '../../models/activity.dart';
 import '../../models/analytics.dart';
 import '../../services/analytics_engine.dart';
@@ -17,7 +18,6 @@ import '../../widgets/synced_activity_chart.dart';
 import '../../widgets/voltrun_logo.dart';
 import '../maps/segment_detail_screen.dart';
 import 'manual_activity_screen.dart';
-import 'package:share_plus/share_plus.dart';
 
 class ActivityDetailScreen extends StatefulWidget {
   final String activityId;
@@ -31,8 +31,9 @@ class _ActivityDetailScreenState extends State<ActivityDetailScreen> {
   PolylineColorMode _colorMode = PolylineColorMode.volt;
   int? _scrubIdx;
   bool _isPlaying = false;
+  bool _showFlybyBar = false;
   int _flybyIdx = 0;
-  int _speed = 2; // 1x, 2x, 5x, 10x
+  int _speed = 2;
   Timer? _flybyTimer;
   int _zoneTab = 0; // 0: Heart Rate, 1: Pace
 
@@ -44,6 +45,7 @@ class _ActivityDetailScreenState extends State<ActivityDetailScreen> {
 
   void _toggleFlyby(int pointCount) {
     if (pointCount < 2) return;
+    setState(() => _showFlybyBar = true);
     if (_isPlaying) {
       _flybyTimer?.cancel();
       setState(() => _isPlaying = false);
@@ -63,6 +65,19 @@ class _ActivityDetailScreenState extends State<ActivityDetailScreen> {
       });
     });
   }
+
+  void _cycleColorMode() {
+    final modes = PolylineColorMode.values;
+    final next = modes[(modes.indexOf(_colorMode) + 1) % modes.length];
+    setState(() => _colorMode = next);
+  }
+
+  String _colorModeLabel(PolylineColorMode m) => switch (m) {
+        PolylineColorMode.volt => 'Route',
+        PolylineColorMode.pace => 'Pace',
+        PolylineColorMode.heartRate => 'HR',
+        PolylineColorMode.elevation => 'Elev',
+      };
 
   @override
   Widget build(BuildContext context) {
@@ -107,7 +122,7 @@ class _ActivityDetailScreenState extends State<ActivityDetailScreen> {
             ),
           IconButton(
             tooltip: 'Share',
-            icon: const Icon(Icons.share_outlined),
+            icon: const Icon(Icons.ios_share_rounded),
             onPressed: () => showShareCardSheet(context, a, state.units),
           ),
           PopupMenuButton<String>(
@@ -137,103 +152,10 @@ class _ActivityDetailScreenState extends State<ActivityDetailScreen> {
       body: ListView(
         padding: const EdgeInsets.only(bottom: 36),
         children: [
-          // Interactive Map + Color Mode + Flyby Replay
-          if (hasRoute) ...[
-            Stack(
-              children: [
-                RouteMapWidget(
-                  points: a.routePoints,
-                  colorMode: _colorMode,
-                  interactive: true,
-                  height: 270,
-                  highlightIndex: activeHighlight,
-                  flybyIndex: (_isPlaying || _flybyIdx > 0) ? _flybyIdx : null,
-                  privacyZones: state.settings.privacyZones,
-                  showPrivacyCircles: a.hideStartEnd,
-                ),
-                Positioned(
-                  left: 12,
-                  bottom: 12,
-                  child: SingleChildScrollView(
-                    scrollDirection: Axis.horizontal,
-                    child: Row(
-                      children: [
-                        _mapModePill('Volt', PolylineColorMode.volt),
-                        _mapModePill('Pace', PolylineColorMode.pace),
-                        _mapModePill('HR', PolylineColorMode.heartRate),
-                        _mapModePill('Elev', PolylineColorMode.elevation),
-                      ],
-                    ),
-                  ),
-                ),
-              ],
-            ),
-            // Flyby Playback Bar
-            Container(
-              color: p.card,
-              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
-              child: Row(
-                children: [
-                  IconButton.filled(
-                    onPressed: () => _toggleFlyby(a.routePoints.length),
-                    style: IconButton.styleFrom(
-                      backgroundColor: AppColors.volt,
-                      foregroundColor: AppColors.darkScaffold,
-                      minimumSize: const Size(38, 38),
-                    ),
-                    icon: Icon(_isPlaying ? Icons.pause_rounded : Icons.play_arrow_rounded),
-                  ),
-                  const SizedBox(width: 8),
-                  Expanded(
-                    child: SliderTheme(
-                      data: SliderTheme.of(context).copyWith(
-                        trackHeight: 3,
-                        thumbShape: const RoundSliderThumbShape(enabledThumbRadius: 6),
-                        activeTrackColor: AppColors.volt,
-                        thumbColor: AppColors.volt,
-                      ),
-                      child: Slider(
-                        value: _flybyIdx.toDouble().clamp(0, (a.routePoints.length - 1).toDouble()),
-                        max: math.max(1, a.routePoints.length - 1).toDouble(),
-                        onChanged: (v) => setState(() {
-                          _flybyIdx = v.round();
-                          _scrubIdx = _flybyIdx;
-                        }),
-                      ),
-                    ),
-                  ),
-                  InkWell(
-                    onTap: () => setState(() {
-                      _speed = switch (_speed) { 1 => 2, 2 => 5, 5 => 10, _ => 1 };
-                    }),
-                    borderRadius: BorderRadius.circular(999),
-                    child: Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
-                      decoration: BoxDecoration(
-                        color: p.elevated,
-                        borderRadius: BorderRadius.circular(999),
-                        border: Border.all(color: p.border),
-                      ),
-                      child: Text(
-                        '${_speed}x',
-                        style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w800),
-                      ),
-                    ),
-                  ),
-                  const SizedBox(width: 4),
-                  const Text(
-                    'FLYBY',
-                    style: TextStyle(fontSize: 9.5, fontWeight: FontWeight.w900, letterSpacing: 0.7),
-                  ),
-                ],
-              ),
-            ),
-          ],
-
-          // Header & Kudos bar
+          // Header block
           Container(
             color: p.card,
-            padding: const EdgeInsets.fromLTRB(16, 16, 16, 12),
+            padding: const EdgeInsets.fromLTRB(16, 16, 16, 14),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
@@ -243,133 +165,237 @@ class _ActivityDetailScreenState extends State<ActivityDetailScreen> {
                       initials: a.athleteInitials,
                       colorHex: a.athleteAvatarColorHex,
                       size: 40,
-                      showProRing: a.athleteIsPro,
                     ),
                     const SizedBox(width: 10),
                     Expanded(
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          Text(a.athleteName, style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 15)),
+                          Text(a.athleteName,
+                              style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 15)),
                           Text(
                             '${Formatters.relativeDate(a.startedAt)} · ${a.location}',
-                            style: TextStyle(fontSize: 12, color: p.textTertiary),
+                            style: TextStyle(fontSize: 12, color: p.textSecondary),
                           ),
                         ],
                       ),
                     ),
-                    const VoltRunProBadge(compact: true, label: 'PRO DATA'),
+                    const VoltRunProBadge(compact: true, label: 'PRO'),
                   ],
                 ),
                 const SizedBox(height: 12),
                 Text(a.title, style: Theme.of(context).textTheme.headlineMedium),
                 if (a.description.isNotEmpty) ...[
                   const SizedBox(height: 6),
-                  Text(a.description, style: TextStyle(color: p.textSecondary, height: 1.4)),
-                ],
-                const SizedBox(height: 12),
-                Row(
-                  children: [
-                    KudosButton(
-                      liked: a.likedByMe,
-                      count: a.kudosCount,
-                      onTap: () => state.toggleKudos(a.id),
-                    ),
-                    const SizedBox(width: 8),
-                    TextButton.icon(
-                      onPressed: () => showCommentsSheet(context, a.id),
-                      icon: const Icon(Icons.chat_bubble_outline_rounded, size: 18),
-                      label: Text('${a.comments.length}'),
-                    ),
-                  ],
-                ),
-              ],
-            ),
-          ),
-
-          const SizedBox(height: 10),
-
-          // Pro Metrics Grid
-          Container(
-            color: p.card,
-            padding: const EdgeInsets.all(16),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                const Text('Performance Overview',
-                    style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800)),
-                const SizedBox(height: 14),
-                GridView.count(
-                  crossAxisCount: 3,
-                  shrinkWrap: true,
-                  physics: const NeverScrollableScrollPhysics(),
-                  childAspectRatio: 1.45,
-                  mainAxisSpacing: 8,
-                  crossAxisSpacing: 8,
-                  children: [
-                    _gridStat('Distance', Formatters.distance(a.distanceM, state.units), p.accent),
-                    _gridStat('Moving Time', Formatters.duration(a.movingTimeSec), p.textPrimary),
-                    _gridStat('Avg Pace', Formatters.pace(a.avgPaceSecPerKm, state.units, withUnit: false), p.textPrimary),
-                    _gridStat('GAP (Pro)', Formatters.pace(a.gapSecPerKm, state.units, withUnit: false), AppColors.cyan),
-                    _gridStat('Elev Gain', '+${Formatters.elevation(a.elevationGainM, state.units)}', AppColors.emerald),
-                    _gridStat('Relative Effort', '${a.relativeEffort}', AppColors.coral),
-                    _gridStat('Avg HR', '${a.avgHr} bpm', AppColors.coral),
-                    _gridStat('Max HR', '${a.maxHr} bpm', p.textPrimary),
-                    _gridStat('Cadence', '${a.avgCadence} spm', p.textPrimary),
-                    _gridStat('Stride', '${a.avgStrideMeters.toStringAsFixed(2)} m', p.textPrimary),
-                    _gridStat('Calories', '${a.calories} kcal', AppColors.gold),
-                    _gridStat('Exertion', '${a.perceivedExertion}/10', p.accent),
-                  ],
-                ),
-                if (gear != null) ...[
-                  const SizedBox(height: 12),
-                  Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-                    decoration: BoxDecoration(
-                      color: p.elevated,
-                      borderRadius: BorderRadius.circular(10),
-                      border: Border.all(color: p.border),
-                    ),
-                    child: Row(
-                      children: [
-                        Icon(Icons.directions_run_rounded, color: p.accent, size: 18),
-                        const SizedBox(width: 8),
-                        Expanded(
-                          child: Text(
-                            '${gear.brand} ${gear.model} · ${gear.nickname}',
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 13),
-                          ),
-                        ),
-                        const SizedBox(width: 8),
-                        Text(
-                          '${gear.currentKm.toStringAsFixed(0)} / ${gear.maxKm.round()} km',
-                          style: TextStyle(fontSize: 12, color: p.textSecondary),
-                        ),
-                      ],
-                    ),
+                  Text(
+                    a.description,
+                    style: TextStyle(color: p.textPrimary.withValues(alpha: 0.85), height: 1.4, fontSize: 14.5),
                   ),
                 ],
               ],
             ),
           ),
 
+          // Full-bleed Map with subtle floating Flyby & Color Mode pills
           if (hasRoute) ...[
-            const SizedBox(height: 10),
+            Stack(
+              children: [
+                RouteMapWidget(
+                  points: a.routePoints,
+                  colorMode: _colorMode,
+                  interactive: true,
+                  height: 265,
+                  highlightIndex: activeHighlight,
+                  flybyIndex: (_isPlaying || _flybyIdx > 0) ? _flybyIdx : null,
+                  privacyZones: state.settings.privacyZones,
+                  showPrivacyCircles: a.hideStartEnd,
+                ),
+                Positioned(
+                  left: 12,
+                  bottom: 12,
+                  child: Material(
+                    color: p.card,
+                    elevation: 2,
+                    borderRadius: BorderRadius.circular(999),
+                    child: InkWell(
+                      borderRadius: BorderRadius.circular(999),
+                      onTap: () => _toggleFlyby(a.routePoints.length),
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Icon(
+                              _isPlaying ? Icons.pause_rounded : Icons.play_arrow_rounded,
+                              size: 16,
+                              color: p.accent,
+                            ),
+                            const SizedBox(width: 4),
+                            Text(
+                              _isPlaying ? 'Pause' : 'Flyby',
+                              style: TextStyle(
+                                fontSize: 12,
+                                fontWeight: FontWeight.w700,
+                                color: p.textPrimary,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+                Positioned(
+                  right: 12,
+                  bottom: 12,
+                  child: Material(
+                    color: p.card,
+                    elevation: 2,
+                    borderRadius: BorderRadius.circular(999),
+                    child: InkWell(
+                      borderRadius: BorderRadius.circular(999),
+                      onTap: _cycleColorMode,
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Icon(Icons.palette_outlined, size: 15, color: p.accent),
+                            const SizedBox(width: 5),
+                            Text(
+                              _colorModeLabel(_colorMode),
+                              style: TextStyle(
+                                fontSize: 12,
+                                fontWeight: FontWeight.w700,
+                                color: p.textPrimary,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+            if (_showFlybyBar)
+              Container(
+                color: p.card,
+                padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
+                child: Row(
+                  children: [
+                    IconButton(
+                      visualDensity: VisualDensity.compact,
+                      icon: Icon(_isPlaying ? Icons.pause_rounded : Icons.play_arrow_rounded, color: p.accent),
+                      onPressed: () => _toggleFlyby(a.routePoints.length),
+                    ),
+                    Expanded(
+                      child: SliderTheme(
+                        data: SliderTheme.of(context).copyWith(
+                          trackHeight: 3,
+                          thumbShape: const RoundSliderThumbShape(enabledThumbRadius: 6),
+                          activeTrackColor: p.accent,
+                          thumbColor: p.accent,
+                        ),
+                        child: Slider(
+                          value: _flybyIdx.toDouble().clamp(0, (a.routePoints.length - 1).toDouble()),
+                          max: math.max(1, a.routePoints.length - 1).toDouble(),
+                          onChanged: (v) => setState(() {
+                            _flybyIdx = v.round();
+                            _scrubIdx = _flybyIdx;
+                          }),
+                        ),
+                      ),
+                    ),
+                    TextButton(
+                      onPressed: () => setState(() {
+                        _speed = switch (_speed) { 1 => 2, 2 => 5, 5 => 10, _ => 1 };
+                      }),
+                      child: Text('${_speed}x', style: TextStyle(color: p.accent, fontWeight: FontWeight.w800)),
+                    ),
+                  ],
+                ),
+              ),
+          ],
+
+          // Kudos + Comments bar
+          Container(
+            color: p.card,
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
+            child: Row(
+              children: [
+                KudosButton(
+                  liked: a.likedByMe,
+                  count: a.kudosCount,
+                  onTap: () => state.toggleKudos(a.id),
+                ),
+                const SizedBox(width: 8),
+                TextButton.icon(
+                  onPressed: () => showCommentsSheet(context, a.id),
+                  icon: Icon(Icons.chat_bubble_outline_rounded, size: 18, color: p.textSecondary),
+                  label: Text('${a.comments.length}', style: TextStyle(color: p.textSecondary)),
+                ),
+              ],
+            ),
+          ),
+
+          const SizedBox(height: 8),
+
+          // Authentic Strava 2-column hairline Performance Overview Table
+          Container(
+            color: p.card,
+            padding: const EdgeInsets.fromLTRB(16, 16, 16, 8),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const Text(
+                  'Performance Overview',
+                  style: TextStyle(fontSize: 16.5, fontWeight: FontWeight.w800),
+                ),
+                const SizedBox(height: 8),
+                _pairRow('Distance', Formatters.distance(a.distanceM, state.units), 'Moving Time', Formatters.duration(a.movingTimeSec), p),
+                _pairRow('Avg Pace', Formatters.pace(a.avgPaceSecPerKm, state.units), 'GAP', Formatters.pace(a.gapSecPerKm, state.units), p),
+                _pairRow('Elevation Gain', '+${Formatters.elevation(a.elevationGainM, state.units)}', 'Relative Effort', '${a.relativeEffort}', p),
+                _pairRow('Avg Heart Rate', '${a.avgHr} bpm', 'Max Heart Rate', '${a.maxHr} bpm', p),
+                _pairRow('Cadence', '${a.avgCadence} spm', 'Calories', '${a.calories} kcal', p),
+                if (gear != null)
+                  Padding(
+                    padding: const EdgeInsets.symmetric(vertical: 12),
+                    child: Row(
+                      children: [
+                        Icon(Icons.directions_run_rounded, color: p.textSecondary, size: 18),
+                        const SizedBox(width: 8),
+                        Expanded(
+                          child: Text(
+                            '${gear.brand} ${gear.model} · ${gear.nickname}',
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 13.5),
+                          ),
+                        ),
+                        const SizedBox(width: 8),
+                        Text(
+                          '${gear.currentKm.toStringAsFixed(0)} / ${gear.maxKm.round()} km',
+                          style: TextStyle(fontSize: 12.5, color: p.textSecondary),
+                        ),
+                      ],
+                    ),
+                  ),
+              ],
+            ),
+          ),
+
+          if (hasRoute) ...[
+            const SizedBox(height: 8),
             Container(
               color: p.card,
               padding: const EdgeInsets.all(16),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  const Row(
-                    children: [
-                      Text('Interactive Analysis',
-                          style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800)),
-                      SizedBox(width: 8),
-                      VoltRunProBadge(compact: true, label: 'SYNCED'),
-                    ],
+                  const Text(
+                    'Interactive Analysis',
+                    style: TextStyle(fontSize: 16.5, fontWeight: FontWeight.w800),
                   ),
                   const SizedBox(height: 10),
                   SyncedActivityChart(
@@ -386,17 +412,16 @@ class _ActivityDetailScreenState extends State<ActivityDetailScreen> {
             ),
           ],
 
-          // Splits Horizontal Bar Table
           if (a.splits.isNotEmpty) ...[
-            const SizedBox(height: 10),
+            const SizedBox(height: 8),
             Container(
               color: p.card,
               padding: const EdgeInsets.all(16),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  const Text('Kilometer Splits',
-                      style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800)),
+                  const Text('Splits',
+                      style: TextStyle(fontSize: 16.5, fontWeight: FontWeight.w800)),
                   const SizedBox(height: 10),
                   _buildSplitsTable(a.splits, state.units, p),
                 ],
@@ -404,8 +429,7 @@ class _ActivityDetailScreenState extends State<ActivityDetailScreen> {
             ),
           ],
 
-          // 5-Zone HR & Pace Distribution
-          const SizedBox(height: 10),
+          const SizedBox(height: 8),
           Container(
             color: p.card,
             padding: const EdgeInsets.all(16),
@@ -416,7 +440,7 @@ class _ActivityDetailScreenState extends State<ActivityDetailScreen> {
                   children: [
                     const Expanded(
                       child: Text('Zone Analysis',
-                          style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800)),
+                          style: TextStyle(fontSize: 16.5, fontWeight: FontWeight.w800)),
                     ),
                     _zoneToggle('Heart Rate', 0),
                     const SizedBox(width: 6),
@@ -430,36 +454,27 @@ class _ActivityDetailScreenState extends State<ActivityDetailScreen> {
             ),
           ),
 
-          // Matched Segments
           if (a.matchedSegmentIds.isNotEmpty) ...[
-            const SizedBox(height: 10),
+            const SizedBox(height: 8),
             Container(
               color: p.card,
-              padding: const EdgeInsets.all(16),
+              padding: const EdgeInsets.fromLTRB(16, 16, 16, 8),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text('Segments (${a.matchedSegmentIds.length})',
-                      style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800)),
-                  const SizedBox(height: 8),
+                      style: const TextStyle(fontSize: 16.5, fontWeight: FontWeight.w800)),
+                  const SizedBox(height: 4),
                   for (final sid in a.matchedSegmentIds)
                     if (state.getSegmentById(sid) case final seg?)
                       ListTile(
                         contentPadding: EdgeInsets.zero,
-                        leading: Container(
-                          width: 36,
-                          height: 36,
-                          decoration: BoxDecoration(
-                            color: AppColors.gold.withValues(alpha: 0.16),
-                            borderRadius: BorderRadius.circular(10),
-                          ),
-                          child: const Icon(Icons.flag_rounded, color: AppColors.gold, size: 18),
-                        ),
+                        leading: const Icon(Icons.flag_outlined, color: AppColors.gold, size: 22),
                         title: Text(seg.name, style: const TextStyle(fontWeight: FontWeight.w700)),
                         subtitle: Text(
                           '${Formatters.distance(seg.distanceM, state.units)} · ${seg.avgGradePct}% · Rank #${seg.myRank ?? '-'}',
                         ),
-                        trailing: const Icon(Icons.chevron_right_rounded),
+                        trailing: Icon(Icons.chevron_right_rounded, color: p.textTertiary),
                         onTap: () => Navigator.push(
                           context,
                           MaterialPageRoute<void>(
@@ -472,43 +487,30 @@ class _ActivityDetailScreenState extends State<ActivityDetailScreen> {
             ),
           ],
 
-          // Matched Runs comparison
           if (matchedRuns.isNotEmpty) ...[
-            const SizedBox(height: 10),
+            const SizedBox(height: 8),
             Container(
               color: p.card,
               padding: const EdgeInsets.all(16),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  const Row(
-                    children: [
-                      Text('Matched Runs',
-                          style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800)),
-                      SizedBox(width: 8),
-                      VoltRunProBadge(compact: true, label: 'TREND'),
-                    ],
-                  ),
+                  const Text('Matched Runs',
+                      style: TextStyle(fontSize: 16.5, fontWeight: FontWeight.w800)),
                   const SizedBox(height: 10),
                   for (final mr in [...matchedRuns, a])
                     Padding(
                       padding: const EdgeInsets.symmetric(vertical: 6),
                       child: Row(
                         children: [
-                          Icon(
-                            mr.id == a.id ? Icons.bolt_rounded : Icons.history_rounded,
-                            size: 16,
-                            color: mr.id == a.id ? p.accent : p.textTertiary,
-                          ),
-                          const SizedBox(width: 8),
                           Expanded(
                             child: Text(
                               mr.id == a.id ? '${mr.title} (This Run)' : mr.title,
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
                               style: TextStyle(
-                                fontWeight: mr.id == a.id ? FontWeight.w800 : FontWeight.w500,
-                                fontSize: 13,
+                                fontWeight: mr.id == a.id ? FontWeight.w700 : FontWeight.w400,
+                                fontSize: 13.5,
                               ),
                             ),
                           ),
@@ -516,9 +518,9 @@ class _ActivityDetailScreenState extends State<ActivityDetailScreen> {
                             Formatters.pace(mr.avgPaceSecPerKm, state.units),
                             style: AppTheme.tabular(
                               TextStyle(
-                                fontWeight: FontWeight.w800,
+                                fontWeight: FontWeight.w700,
                                 color: mr.id == a.id ? p.accent : p.textSecondary,
-                                fontSize: 13,
+                                fontSize: 13.5,
                               ),
                             ),
                           ),
@@ -534,61 +536,48 @@ class _ActivityDetailScreenState extends State<ActivityDetailScreen> {
     );
   }
 
-  Widget _mapModePill(String label, PolylineColorMode mode) {
-    final active = _colorMode == mode;
-    return Padding(
-      padding: const EdgeInsets.only(right: 6),
-      child: InkWell(
-        onTap: () => setState(() => _colorMode = mode),
-        borderRadius: BorderRadius.circular(999),
-        child: Container(
-          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
-          decoration: BoxDecoration(
-            color: active ? AppColors.volt : Colors.black.withValues(alpha: 0.72),
-            borderRadius: BorderRadius.circular(999),
-            border: Border.all(
-              color: active ? AppColors.volt : Colors.white.withValues(alpha: 0.2),
-            ),
-          ),
-          child: Text(
-            label,
-            style: TextStyle(
-              color: active ? AppColors.darkScaffold : Colors.white,
-              fontSize: 11,
-              fontWeight: FontWeight.w800,
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-
-  Widget _gridStat(String label, String value, Color color) {
-    final p = VoltPalette.of(context);
+  Widget _pairRow(
+    String lLabel,
+    String lVal,
+    String rLabel,
+    String rVal,
+    VoltPalette p,
+  ) {
     return Container(
-      padding: const EdgeInsets.all(10),
+      padding: const EdgeInsets.symmetric(vertical: 11),
       decoration: BoxDecoration(
-        color: p.elevated,
-        borderRadius: BorderRadius.circular(10),
-        border: Border.all(color: p.border),
+        border: Border(bottom: BorderSide(color: p.border, width: 0.75)),
       ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        mainAxisAlignment: MainAxisAlignment.center,
+      child: Row(
         children: [
-          Text(
-            label,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: TextStyle(fontSize: 10, color: p.textTertiary, fontWeight: FontWeight.w600),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(lLabel, style: TextStyle(fontSize: 12, color: p.textSecondary)),
+                const SizedBox(height: 2),
+                Text(
+                  lVal,
+                  style: AppTheme.tabular(
+                    TextStyle(fontSize: 20, fontWeight: FontWeight.w700, color: p.textPrimary),
+                  ),
+                ),
+              ],
+            ),
           ),
-          const SizedBox(height: 2),
-          Text(
-            value,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: AppTheme.tabular(
-              TextStyle(fontSize: 14.5, fontWeight: FontWeight.w800, color: color),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(rLabel, style: TextStyle(fontSize: 12, color: p.textSecondary)),
+                const SizedBox(height: 2),
+                Text(
+                  rVal,
+                  style: AppTheme.tabular(
+                    TextStyle(fontSize: 20, fontWeight: FontWeight.w700, color: p.textPrimary),
+                  ),
+                ),
+              ],
             ),
           ),
         ],
@@ -608,20 +597,20 @@ class _ActivityDetailScreenState extends State<ActivityDetailScreen> {
             child: Row(
               children: [
                 SizedBox(
-                  width: 28,
+                  width: 26,
                   child: Text(
                     '${s.kmIndex}',
                     style: AppTheme.tabular(
-                      TextStyle(fontWeight: FontWeight.w700, color: p.textSecondary, fontSize: 12.5),
+                      TextStyle(fontWeight: FontWeight.w600, color: p.textSecondary, fontSize: 12.5),
                     ),
                   ),
                 ),
                 SizedBox(
-                  width: 56,
+                  width: 52,
                   child: Text(
                     Formatters.pace(s.paceSecPerKm, units, withUnit: false),
                     style: AppTheme.tabular(
-                      TextStyle(fontWeight: FontWeight.w800, fontSize: 13, color: p.textPrimary),
+                      TextStyle(fontWeight: FontWeight.w700, fontSize: 13, color: p.textPrimary),
                     ),
                   ),
                 ),
@@ -633,13 +622,13 @@ class _ActivityDetailScreenState extends State<ActivityDetailScreen> {
                       return Align(
                         alignment: Alignment.centerLeft,
                         child: Container(
-                          height: 14,
+                          height: 12,
                           width: barW,
                           decoration: BoxDecoration(
                             color: s.paceSecPerKm == minPace
-                                ? AppColors.volt
+                                ? p.accent
                                 : p.accent.withValues(alpha: 0.45 + fastNorm * 0.35),
-                            borderRadius: BorderRadius.circular(4),
+                            borderRadius: BorderRadius.circular(3),
                           ),
                         ),
                       );
@@ -648,7 +637,7 @@ class _ActivityDetailScreenState extends State<ActivityDetailScreen> {
                 ),
                 const SizedBox(width: 8),
                 SizedBox(
-                  width: 44,
+                  width: 42,
                   child: Text(
                     '${s.elevationDeltaM >= 0 ? '+' : ''}${s.elevationDeltaM.round()}m',
                     textAlign: TextAlign.right,
@@ -656,12 +645,12 @@ class _ActivityDetailScreenState extends State<ActivityDetailScreen> {
                   ),
                 ),
                 SizedBox(
-                  width: 40,
+                  width: 38,
                   child: Text(
                     s.avgHr > 0 ? '${s.avgHr}' : '-',
                     textAlign: TextAlign.right,
                     style: AppTheme.tabular(
-                      const TextStyle(fontSize: 11.5, color: AppColors.coral, fontWeight: FontWeight.w700),
+                      TextStyle(fontSize: 11.5, color: p.textPrimary, fontWeight: FontWeight.w600),
                     ),
                   ),
                 ),
@@ -681,16 +670,15 @@ class _ActivityDetailScreenState extends State<ActivityDetailScreen> {
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
         decoration: BoxDecoration(
-          color: active ? p.accentFill : p.elevated,
+          color: active ? p.accentSoft : p.elevated,
           borderRadius: BorderRadius.circular(999),
-          border: Border.all(color: active ? p.accentFill : p.border),
         ),
         child: Text(
           label,
           style: TextStyle(
-            fontSize: 11,
-            fontWeight: FontWeight.w800,
-            color: active ? p.onAccentFill : p.textSecondary,
+            fontSize: 11.5,
+            fontWeight: FontWeight.w700,
+            color: active ? p.accentText : p.textSecondary,
           ),
         ),
       ),
@@ -707,7 +695,7 @@ class _ActivityDetailScreenState extends State<ActivityDetailScreen> {
             children: [
               Text(
                 'Z${b.zone} ${b.label}',
-                style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 12.5),
+                style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 12.5),
               ),
               const SizedBox(width: 6),
               Expanded(
@@ -722,14 +710,14 @@ class _ActivityDetailScreenState extends State<ActivityDetailScreen> {
               Text(
                 '${Formatters.duration(b.seconds)} (${(b.percentage * 100).round()}%)',
                 style: AppTheme.tabular(
-                  TextStyle(fontSize: 11.5, fontWeight: FontWeight.w700, color: color),
+                  TextStyle(fontSize: 11.5, fontWeight: FontWeight.w700, color: p.textPrimary),
                 ),
               ),
             ],
           ),
           const SizedBox(height: 4),
           ClipRRect(
-            borderRadius: BorderRadius.circular(999),
+            borderRadius: BorderRadius.circular(3),
             child: LinearProgressIndicator(
               value: b.percentage.clamp(0.0, 1.0),
               minHeight: 8,

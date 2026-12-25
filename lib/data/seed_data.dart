@@ -13,21 +13,22 @@ class SeedData {
         name: 'Alex Pratama',
         handle: '@alexpratama',
         location: 'Jakarta, ID',
-        bio: 'Chasing negative splits at GBK & cloud-high trails in Lembang ⚡',
+        bio: 'Chasing negative splits at GBK & ridge trails in Lembang.',
         initials: 'AP',
-        avatarColorHex: 0xFFC8FF00,
+        avatarColorHex: 0xFF20242A,
         isPro: true,
         followersCount: 312,
         followingCount: 148,
         weightKg: 65,
       );
 
+  /// Classic Strava Light Mode default (Dark Mode & Phone default available in Settings).
   static AthleteSettings defaultSettings() => const AthleteSettings(
         maxHr: 192,
         restingHr: 49,
         thresholdPaceSecPerKm: 272, // 4:32 /km
         units: UnitSystem.metric,
-        themeMode: AppThemeMode.dark,
+        themeMode: AppThemeMode.light,
         autoPause: true,
         audioCues: true,
         privacyZones: [
@@ -36,88 +37,192 @@ class SeedData {
             name: 'Home (Senayan)',
             lat: -6.2245,
             lng: 106.7985,
-            radiusMeters: 400,
+            radiusMeters: 300,
             enabled: true,
           ),
         ],
       );
 
-  static List<TrackPoint> _buildLoop({
-    required double centerLat,
-    required double centerLng,
-    required double radiusLat,
-    required double radiusLng,
-    required int pointsCount,
-    required double totalDurationSec,
+  // ── Real street-following waypoint anchors (Jakarta, Bogor, Bandung, Bali) ──
+
+  /// Tight real outer ring road around Gelora Bung Karno Main Stadium (~1.05 km/lap).
+  static const List<(double, double)> _gbkRing = [
+    (-6.21700, 106.80175),
+    (-6.21695, 106.80255),
+    (-6.21712, 106.80328),
+    (-6.21768, 106.80388),
+    (-6.21850, 106.80412),
+    (-6.21932, 106.80395),
+    (-6.21992, 106.80338),
+    (-6.22020, 106.80255),
+    (-6.22015, 106.80172),
+    (-6.21968, 106.80112),
+    (-6.21888, 106.80088),
+    (-6.21802, 106.80098),
+    (-6.21735, 106.80138),
+    (-6.21700, 106.80175),
+  ];
+
+  /// Real Jl. Jenderal Sudirman -> Jl. M.H. Thamrin -> Bundaran HI corridor.
+  static const List<(double, double)> _sudirmanToHi = [
+    (-6.22680, 106.80070),
+    (-6.22560, 106.80230),
+    (-6.22480, 106.80370),
+    (-6.22380, 106.80530),
+    (-6.22280, 106.80700),
+    (-6.22160, 106.80900),
+    (-6.22060, 106.81080),
+    (-6.21920, 106.81240),
+    (-6.21730, 106.81360),
+    (-6.21540, 106.81520),
+    (-6.21360, 106.81660),
+    (-6.21120, 106.81830),
+    (-6.20870, 106.81990),
+    (-6.20630, 106.82140),
+    (-6.20390, 106.82260),
+    (-6.20160, 106.82310),
+    (-6.19950, 106.82330),
+    (-6.19720, 106.82320),
+    (-6.19500, 106.82300),
+  ];
+
+  /// Real Medan Merdeka / Monas perimeter square (~3.2 km/lap).
+  static const List<(double, double)> _monasSquare = [
+    (-6.17185, 106.82385),
+    (-6.17185, 106.82720),
+    (-6.17185, 106.83050),
+    (-6.17535, 106.83050),
+    (-6.17885, 106.83050),
+    (-6.17885, 106.82720),
+    (-6.17885, 106.82385),
+    (-6.17535, 106.82385),
+    (-6.17185, 106.82385),
+  ];
+
+  /// Real SCBD – Senopati city street rectangle (~2.8 km/lap).
+  static const List<(double, double)> _scbdSenopati = [
+    (-6.22480, 106.80370),
+    (-6.22660, 106.80680),
+    (-6.22860, 106.80980),
+    (-6.23140, 106.81040),
+    (-6.23240, 106.81350),
+    (-6.22980, 106.81420),
+    (-6.22690, 106.81390),
+    (-6.22420, 106.81240),
+    (-6.22250, 106.80920),
+    (-6.22480, 106.80370),
+  ];
+
+  /// Real Kebun Raya Bogor inner/perimeter loop (~3.2 km/lap).
+  static const List<(double, double)> _bogorGarden = [
+    (-6.60200, 106.79850),
+    (-6.60080, 106.80220),
+    (-6.59780, 106.80420),
+    (-6.59440, 106.80340),
+    (-6.59290, 106.80020),
+    (-6.59340, 106.79660),
+    (-6.59640, 106.79490),
+    (-6.59980, 106.79550),
+    (-6.60200, 106.79850),
+  ];
+
+  /// Real Pantai Sanur boardwalk coastal path (Bali).
+  static const List<(double, double)> _sanurCoast = [
+    (-8.69950, 115.26270),
+    (-8.69480, 115.26320),
+    (-8.68960, 115.26350),
+    (-8.68440, 115.26310),
+    (-8.67900, 115.26290),
+    (-8.67360, 115.26280),
+    (-8.66820, 115.26280),
+  ];
+
+  /// Real winding forest trail ridge north of Lembang (Bandung).
+  static const List<(double, double)> _lembangTrail = [
+    (-6.81680, 107.61910),
+    (-6.81420, 107.62120),
+    (-6.81160, 107.62030),
+    (-6.80910, 107.62280),
+    (-6.80650, 107.62510),
+    (-6.80380, 107.62440),
+    (-6.80120, 107.62720),
+    (-6.79850, 107.62950),
+    (-6.79600, 107.62820),
+    (-6.79340, 107.63080),
+  ];
+
+  static List<(double, double)> _repeatLoop(
+    List<(double, double)> loop,
+    int laps,
+  ) {
+    final out = <(double, double)>[loop.first];
+    for (int l = 0; l < laps; l++) {
+      out.addAll(loop.skip(1));
+    }
+    return out;
+  }
+
+  static List<(double, double)> _outAndBack(
+    List<(double, double)> oneWay, {
+    int repeats = 1,
+  }) {
+    final out = <(double, double)>[oneWay.first];
+    for (int r = 0; r < repeats; r++) {
+      out.addAll(oneWay.skip(1));
+      out.addAll(oneWay.reversed.skip(1));
+    }
+    return out;
+  }
+
+  static List<TrackPoint> _traceWaypoints(
+    List<(double, double)> anchors, {
+    required int stepsPerSegment,
+    required double targetPaceSecPerKm,
     required double baseEle,
     required double eleAmp,
     required int baseHr,
     required int baseCad,
-    int loops = 1,
-    double wobble = 0.0003,
-    double phase = 0,
+    bool uphillLeg = false,
   }) {
-    final pts = <TrackPoint>[];
-    for (int i = 0; i <= pointsCount; i++) {
-      final p = i / pointsCount;
-      final angle = phase + p * math.pi * 2 * loops;
-      final lat = centerLat +
-          math.sin(angle) * radiusLat +
-          math.sin(angle * 2) * wobble;
-      final lng = centerLng +
-          math.cos(angle) * radiusLng +
-          math.cos(angle * 3) * (wobble * 0.6);
-      final ele = baseEle +
-          math.sin(p * math.pi * 4 * loops) * eleAmp +
-          math.cos(p * math.pi * 2) * (eleAmp * 0.4);
-      final hr = (baseHr + p * 18 + math.sin(i * 0.35) * 5).round().clamp(112, 191);
-      final cad = (baseCad + math.sin(i * 0.25) * 4).round().clamp(155, 196);
-      pts.add(
-        TrackPoint(
-          lat: lat,
-          lng: lng,
-          elevationM: double.parse(ele.toStringAsFixed(1)),
-          timestampSec: (p * totalDurationSec).round(),
-          heartRate: hr,
-          cadence: cad,
-        ),
-      );
+    final raw = <(double, double)>[];
+    for (int i = 0; i < anchors.length - 1; i++) {
+      final a = anchors[i];
+      final b = anchors[i + 1];
+      for (int s = 0; s < stepsPerSegment; s++) {
+        final f = s / stepsPerSegment;
+        raw.add((a.$1 + (b.$1 - a.$1) * f, a.$2 + (b.$2 - a.$2) * f));
+      }
     }
-    return pts;
-  }
+    raw.add(anchors.last);
 
-  static List<TrackPoint> _buildOutAndBack({
-    required double startLat,
-    required double startLng,
-    required double endLat,
-    required double endLng,
-    required int pointsCount,
-    required double totalDurationSec,
-    required double baseEle,
-    required double climbM,
-    required int baseHr,
-    required int baseCad,
-    double curveOffset = 0.0012,
-  }) {
     final pts = <TrackPoint>[];
-    final half = pointsCount ~/ 2;
-    for (int i = 0; i <= pointsCount; i++) {
-      final p = i / pointsCount;
-      final leg = i <= half ? (i / half) : (1.0 - (i - half) / (pointsCount - half));
-      final curve = math.sin(leg * math.pi) * curveOffset;
-      final lat = startLat + (endLat - startLat) * leg + curve;
-      final lng = startLng + (endLng - startLng) * leg - curve * 0.5;
-      final ele = baseEle + climbM * leg + math.sin(leg * math.pi * 5) * 3.2;
-      final hr = (baseHr + leg * 20 + (i > half ? 6 : 0) + math.sin(i * 0.4) * 3)
+    double cumDist = 0;
+    for (int i = 0; i < raw.length; i++) {
+      if (i > 0) {
+        cumDist += AnalyticsEngine.distanceMeters(
+          raw[i - 1].$1,
+          raw[i - 1].$2,
+          raw[i].$1,
+          raw[i].$2,
+        );
+      }
+      final progress = i / math.max(1, raw.length - 1);
+      final leg = uphillLeg
+          ? (progress <= 0.5 ? progress * 2 : (1.0 - progress) * 2)
+          : math.sin(progress * math.pi * 4);
+      final ele = baseEle +
+          (uphillLeg ? eleAmp * leg : math.sin(progress * math.pi * 6) * eleAmp);
+      final tSec = ((cumDist / 1000.0) * targetPaceSecPerKm).round();
+      final hr = (baseHr + progress * 16 + math.sin(i * 0.45) * 4)
           .round()
           .clamp(118, 190);
-      final cad = (baseCad + math.cos(i * 0.3) * 4).round();
+      final cad = (baseCad + math.sin(i * 0.3) * 3).round().clamp(158, 195);
       pts.add(
         TrackPoint(
-          lat: lat,
-          lng: lng,
+          lat: raw[i].$1,
+          lng: raw[i].$2,
           elevationM: double.parse(ele.toStringAsFixed(1)),
-          timestampSec: (p * totalDurationSec).round(),
+          timestampSec: tSec,
           heartRate: hr,
           cadence: cad,
         ),
@@ -128,94 +233,71 @@ class SeedData {
 
   static List<Segment> buildSegments() {
     final now = DateTime.now();
-    final gbkSprintPts = _buildLoop(
-      centerLat: -6.2186,
-      centerLng: 106.8020,
-      radiusLat: 0.0030,
-      radiusLng: 0.0030,
-      pointsCount: 28,
-      totalDurationSec: 238,
-      baseEle: 16,
+    final gbk1k = _traceWaypoints(
+      _gbkRing,
+      stepsPerSegment: 3,
+      targetPaceSecPerKm: 230,
+      baseEle: 15,
       eleAmp: 1.5,
       baseHr: 170,
-      baseCad: 186,
-      loops: 1,
-      wobble: 0.0001,
+      baseCad: 184,
     );
-    final semanggiClimbPts = _buildOutAndBack(
-      startLat: -6.2202,
-      startLng: 106.8110,
-      endLat: -6.2165,
-      endLng: 106.8152,
-      pointsCount: 24,
-      totalDurationSec: 310,
-      baseEle: 14,
-      climbM: 18,
-      baseHr: 168,
-      baseCad: 178,
-      curveOffset: 0.0004,
-    ).sublist(0, 14);
-    final sudirman2kPts = _buildOutAndBack(
-      startLat: -6.2248,
-      startLng: 106.8045,
-      endLat: -6.2072,
-      endLng: 106.8218,
-      pointsCount: 30,
-      totalDurationSec: 495,
+    final sudirman2k = _traceWaypoints(
+      _sudirmanToHi.sublist(2, 10),
+      stepsPerSegment: 3,
+      targetPaceSecPerKm: 236,
       baseEle: 13,
-      climbM: 8,
+      eleAmp: 4,
       baseHr: 166,
       baseCad: 182,
-      curveOffset: 0.0006,
-    ).sublist(0, 16);
-    final bogorLoopPts = _buildLoop(
-      centerLat: -6.5976,
-      centerLng: 106.7996,
-      radiusLat: 0.0046,
-      radiusLng: 0.0041,
-      pointsCount: 32,
-      totalDurationSec: 880,
-      baseEle: 240,
+    );
+    final semanggiClimb = _traceWaypoints(
+      _sudirmanToHi.sublist(6, 10),
+      stepsPerSegment: 3,
+      targetPaceSecPerKm: 255,
+      baseEle: 14,
+      eleAmp: 18,
+      baseHr: 169,
+      baseCad: 178,
+      uphillLeg: true,
+    );
+    final bogorLoop = _traceWaypoints(
+      _bogorGarden,
+      stepsPerSegment: 3,
+      targetPaceSecPerKm: 272,
+      baseEle: 242,
       eleAmp: 14,
       baseHr: 158,
-      baseCad: 176,
-      wobble: 0.0004,
+      baseCad: 175,
     );
-    final lembangRidgePts = _buildOutAndBack(
-      startLat: -6.8168,
-      startLng: 107.6191,
-      endLat: -6.8020,
-      endLng: 107.6290,
-      pointsCount: 30,
-      totalDurationSec: 1240,
+    final lembangRidge = _traceWaypoints(
+      _lembangTrail.sublist(0, 7),
+      stepsPerSegment: 3,
+      targetPaceSecPerKm: 410,
       baseEle: 1180,
-      climbM: 195,
+      eleAmp: 185,
       baseHr: 164,
       baseCad: 162,
-      curveOffset: 0.0014,
-    ).sublist(0, 16);
-    final monasEastPts = _buildLoop(
-      centerLat: -6.1754,
-      centerLng: 106.8272,
-      radiusLat: 0.0036,
-      radiusLng: 0.0036,
-      pointsCount: 28,
-      totalDurationSec: 525,
+      uphillLeg: true,
+    );
+    final monasEast = _traceWaypoints(
+      _monasSquare.sublist(0, 5),
+      stepsPerSegment: 3,
+      targetPaceSecPerKm: 240,
       baseEle: 11,
       eleAmp: 1.0,
-      baseHr: 160,
+      baseHr: 162,
       baseCad: 180,
-      wobble: 0.0002,
     );
 
     return [
       Segment(
         id: 'seg_gbk_1k',
-        name: 'GBK Inner Ring 1K Sprint',
+        name: 'GBK Ring Road 1 Lap',
         location: 'Senayan, Jakarta',
         sportType: SportType.run,
-        points: gbkSprintPts,
-        distanceM: 1000,
+        points: gbk1k,
+        distanceM: AnalyticsEngine.totalDistance(gbk1k),
         avgGradePct: 0.2,
         elevationGainM: 3,
         komName: 'Raka Wijaya',
@@ -227,12 +309,12 @@ class SeedData {
         attemptsCount: 14,
         isStarred: true,
         leaderboardEntries: [
-          SegmentEffort(athleteName: 'Raka Wijaya', athleteInitials: 'RW', avatarColorHex: 0xFF22D3EE, timeSec: 214, paceSecPerKm: 214, date: now.subtract(const Duration(days: 12)), clubName: 'GBK Dawn Pacers', isFollowing: true),
-          SegmentEffort(athleteName: 'Bima Santoso', athleteInitials: 'BS', avatarColorHex: 0xFFFACC15, timeSec: 223, paceSecPerKm: 223, date: now.subtract(const Duration(days: 40)), ageGroup: '25-34', clubName: 'Senayan Track Lab', isFollowing: true),
-          SegmentEffort(athleteName: 'Alex Pratama', athleteInitials: 'AP', avatarColorHex: 0xFFC8FF00, timeSec: 229, paceSecPerKm: 229, date: now.subtract(const Duration(days: 2)), ageGroup: '25-34', clubName: 'GBK Dawn Pacers', isMe: true),
-          SegmentEffort(athleteName: 'Fajar Nugroho', athleteInitials: 'FN', avatarColorHex: 0xFF34D399, timeSec: 241, paceSecPerKm: 241, date: now.subtract(const Duration(days: 90)), ageGroup: '35-44', clubName: 'Sudirman Runners', isFollowing: false),
-          SegmentEffort(athleteName: 'Dinda Kusuma', athleteInitials: 'DK', avatarColorHex: 0xFFFB7185, timeSec: 248, paceSecPerKm: 248, date: now.subtract(const Duration(days: 19)), ageGroup: '25-34', clubName: 'GBK Dawn Pacers', isFollowing: true),
-          SegmentEffort(athleteName: 'Nadia Putri', athleteInitials: 'NP', avatarColorHex: 0xFFA78BFA, timeSec: 263, paceSecPerKm: 263, date: now.subtract(const Duration(days: 55)), ageGroup: '18-24', clubName: 'Senayan Track Lab', isFollowing: true),
+          SegmentEffort(athleteName: 'Raka Wijaya', athleteInitials: 'RW', avatarColorHex: 0xFF0088CC, timeSec: 214, paceSecPerKm: 214, date: now.subtract(const Duration(days: 12)), clubName: 'GBK Dawn Pacers', isFollowing: true),
+          SegmentEffort(athleteName: 'Bima Santoso', athleteInitials: 'BS', avatarColorHex: 0xFFC48B00, timeSec: 223, paceSecPerKm: 223, date: now.subtract(const Duration(days: 40)), ageGroup: '25-34', clubName: 'Senayan Track Lab', isFollowing: true),
+          SegmentEffort(athleteName: 'Alex Pratama', athleteInitials: 'AP', avatarColorHex: 0xFF20242A, timeSec: 229, paceSecPerKm: 229, date: now.subtract(const Duration(days: 2)), ageGroup: '25-34', clubName: 'GBK Dawn Pacers', isMe: true),
+          SegmentEffort(athleteName: 'Fajar Nugroho', athleteInitials: 'FN', avatarColorHex: 0xFF22A06B, timeSec: 241, paceSecPerKm: 241, date: now.subtract(const Duration(days: 90)), ageGroup: '35-44', clubName: 'Sudirman Runners'),
+          SegmentEffort(athleteName: 'Dinda Kusuma', athleteInitials: 'DK', avatarColorHex: 0xFFDF3E53, timeSec: 248, paceSecPerKm: 248, date: now.subtract(const Duration(days: 19)), ageGroup: '25-34', clubName: 'GBK Dawn Pacers', isFollowing: true),
+          SegmentEffort(athleteName: 'Nadia Putri', athleteInitials: 'NP', avatarColorHex: 0xFF6E56CF, timeSec: 263, paceSecPerKm: 263, date: now.subtract(const Duration(days: 55)), ageGroup: '18-24', clubName: 'Senayan Track Lab', isFollowing: true),
         ],
       ),
       Segment(
@@ -240,8 +322,8 @@ class SeedData {
         name: 'Sudirman Straightaway 2K',
         location: 'Central Jakarta',
         sportType: SportType.run,
-        points: sudirman2kPts,
-        distanceM: 2000,
+        points: sudirman2k,
+        distanceM: AnalyticsEngine.totalDistance(sudirman2k),
         avgGradePct: 0.4,
         elevationGainM: 8,
         komName: 'Alex Pratama',
@@ -253,10 +335,10 @@ class SeedData {
         attemptsCount: 9,
         isStarred: true,
         leaderboardEntries: [
-          SegmentEffort(athleteName: 'Alex Pratama', athleteInitials: 'AP', avatarColorHex: 0xFFC8FF00, timeSec: 472, paceSecPerKm: 236, date: now.subtract(const Duration(days: 4)), clubName: 'GBK Dawn Pacers', isMe: true),
-          SegmentEffort(athleteName: 'Raka Wijaya', athleteInitials: 'RW', avatarColorHex: 0xFF22D3EE, timeSec: 484, paceSecPerKm: 242, date: now.subtract(const Duration(days: 18)), clubName: 'GBK Dawn Pacers', isFollowing: true),
-          SegmentEffort(athleteName: 'Bima Santoso', athleteInitials: 'BS', avatarColorHex: 0xFFFACC15, timeSec: 505, paceSecPerKm: 252, date: now.subtract(const Duration(days: 28)), ageGroup: '35-44', clubName: 'Sudirman Runners', isFollowing: true),
-          SegmentEffort(athleteName: 'Dinda Kusuma', athleteInitials: 'DK', avatarColorHex: 0xFFFB7185, timeSec: 534, paceSecPerKm: 267, date: now.subtract(const Duration(days: 11)), clubName: 'GBK Dawn Pacers', isFollowing: true),
+          SegmentEffort(athleteName: 'Alex Pratama', athleteInitials: 'AP', avatarColorHex: 0xFF20242A, timeSec: 472, paceSecPerKm: 236, date: now.subtract(const Duration(days: 4)), clubName: 'GBK Dawn Pacers', isMe: true),
+          SegmentEffort(athleteName: 'Raka Wijaya', athleteInitials: 'RW', avatarColorHex: 0xFF0088CC, timeSec: 484, paceSecPerKm: 242, date: now.subtract(const Duration(days: 18)), clubName: 'GBK Dawn Pacers', isFollowing: true),
+          SegmentEffort(athleteName: 'Bima Santoso', athleteInitials: 'BS', avatarColorHex: 0xFFC48B00, timeSec: 505, paceSecPerKm: 252, date: now.subtract(const Duration(days: 28)), ageGroup: '35-44', clubName: 'Sudirman Runners', isFollowing: true),
+          SegmentEffort(athleteName: 'Dinda Kusuma', athleteInitials: 'DK', avatarColorHex: 0xFFDF3E53, timeSec: 534, paceSecPerKm: 267, date: now.subtract(const Duration(days: 11)), clubName: 'GBK Dawn Pacers', isFollowing: true),
         ],
       ),
       Segment(
@@ -264,8 +346,8 @@ class SeedData {
         name: 'Semanggi Overpass Punch',
         location: 'Kuningan, Jakarta',
         sportType: SportType.run,
-        points: semanggiClimbPts,
-        distanceM: 650,
+        points: semanggiClimb,
+        distanceM: AnalyticsEngine.totalDistance(semanggiClimb),
         avgGradePct: 2.8,
         elevationGainM: 18,
         komName: 'Bima Santoso',
@@ -276,9 +358,9 @@ class SeedData {
         myRank: 2,
         attemptsCount: 6,
         leaderboardEntries: [
-          SegmentEffort(athleteName: 'Bima Santoso', athleteInitials: 'BS', avatarColorHex: 0xFFFACC15, timeSec: 162, paceSecPerKm: 249, date: now.subtract(const Duration(days: 8)), clubName: 'Senayan Track Lab', isFollowing: true),
-          SegmentEffort(athleteName: 'Alex Pratama', athleteInitials: 'AP', avatarColorHex: 0xFFC8FF00, timeSec: 171, paceSecPerKm: 263, date: now.subtract(const Duration(days: 4)), clubName: 'GBK Dawn Pacers', isMe: true),
-          SegmentEffort(athleteName: 'Salsa Permata', athleteInitials: 'SP', avatarColorHex: 0xFF38BDF8, timeSec: 194, paceSecPerKm: 298, date: now.subtract(const Duration(days: 25)), isFollowing: true),
+          SegmentEffort(athleteName: 'Bima Santoso', athleteInitials: 'BS', avatarColorHex: 0xFFC48B00, timeSec: 162, paceSecPerKm: 249, date: now.subtract(const Duration(days: 8)), clubName: 'Senayan Track Lab', isFollowing: true),
+          SegmentEffort(athleteName: 'Alex Pratama', athleteInitials: 'AP', avatarColorHex: 0xFF20242A, timeSec: 171, paceSecPerKm: 263, date: now.subtract(const Duration(days: 4)), clubName: 'GBK Dawn Pacers', isMe: true),
+          SegmentEffort(athleteName: 'Salsa Permata', athleteInitials: 'SP', avatarColorHex: 0xFF0D9488, timeSec: 194, paceSecPerKm: 298, date: now.subtract(const Duration(days: 25)), isFollowing: true),
         ],
       ),
       Segment(
@@ -286,8 +368,8 @@ class SeedData {
         name: 'Kebun Raya Botanical Loop',
         location: 'Bogor, West Java',
         sportType: SportType.run,
-        points: bogorLoopPts,
-        distanceM: 3200,
+        points: bogorLoop,
+        distanceM: AnalyticsEngine.totalDistance(bogorLoop),
         avgGradePct: 1.4,
         elevationGainM: 46,
         komName: 'Raka Wijaya',
@@ -298,9 +380,9 @@ class SeedData {
         myRank: 4,
         attemptsCount: 3,
         leaderboardEntries: [
-          SegmentEffort(athleteName: 'Raka Wijaya', athleteInitials: 'RW', avatarColorHex: 0xFF22D3EE, timeSec: 812, paceSecPerKm: 254, date: now.subtract(const Duration(days: 22)), isFollowing: true),
-          SegmentEffort(athleteName: 'Alex Pratama', athleteInitials: 'AP', avatarColorHex: 0xFFC8FF00, timeSec: 865, paceSecPerKm: 270, date: now.subtract(const Duration(days: 15)), isMe: true),
-          SegmentEffort(athleteName: 'Nadia Putri', athleteInitials: 'NP', avatarColorHex: 0xFFA78BFA, timeSec: 940, paceSecPerKm: 294, date: now.subtract(const Duration(days: 42)), isFollowing: true),
+          SegmentEffort(athleteName: 'Raka Wijaya', athleteInitials: 'RW', avatarColorHex: 0xFF0088CC, timeSec: 812, paceSecPerKm: 254, date: now.subtract(const Duration(days: 22)), isFollowing: true),
+          SegmentEffort(athleteName: 'Alex Pratama', athleteInitials: 'AP', avatarColorHex: 0xFF20242A, timeSec: 865, paceSecPerKm: 270, date: now.subtract(const Duration(days: 15)), isMe: true),
+          SegmentEffort(athleteName: 'Nadia Putri', athleteInitials: 'NP', avatarColorHex: 0xFF6E56CF, timeSec: 940, paceSecPerKm: 294, date: now.subtract(const Duration(days: 42)), isFollowing: true),
         ],
       ),
       Segment(
@@ -308,10 +390,10 @@ class SeedData {
         name: 'Lembang Pine Ridge Ascent',
         location: 'Bandung, West Java',
         sportType: SportType.trailRun,
-        points: lembangRidgePts,
-        distanceM: 2800,
+        points: lembangRidge,
+        distanceM: AnalyticsEngine.totalDistance(lembangRidge),
         avgGradePct: 6.9,
-        elevationGainM: 195,
+        elevationGainM: 185,
         komName: 'Fajar Nugroho',
         komTimeSec: 1120,
         qomName: 'Salsa Permata',
@@ -320,9 +402,9 @@ class SeedData {
         myRank: 2,
         attemptsCount: 2,
         leaderboardEntries: [
-          SegmentEffort(athleteName: 'Fajar Nugroho', athleteInitials: 'FN', avatarColorHex: 0xFF34D399, timeSec: 1120, paceSecPerKm: 400, date: now.subtract(const Duration(days: 33)), clubName: 'Bandung Ridge Crew'),
-          SegmentEffort(athleteName: 'Alex Pratama', athleteInitials: 'AP', avatarColorHex: 0xFFC8FF00, timeSec: 1196, paceSecPerKm: 427, date: now.subtract(const Duration(days: 21)), clubName: 'Bandung Ridge Crew', isMe: true),
-          SegmentEffort(athleteName: 'Salsa Permata', athleteInitials: 'SP', avatarColorHex: 0xFF38BDF8, timeSec: 1298, paceSecPerKm: 464, date: now.subtract(const Duration(days: 50)), clubName: 'Bandung Ridge Crew', isFollowing: true),
+          SegmentEffort(athleteName: 'Fajar Nugroho', athleteInitials: 'FN', avatarColorHex: 0xFF22A06B, timeSec: 1120, paceSecPerKm: 400, date: now.subtract(const Duration(days: 33)), clubName: 'Bandung Ridge Crew'),
+          SegmentEffort(athleteName: 'Alex Pratama', athleteInitials: 'AP', avatarColorHex: 0xFF20242A, timeSec: 1196, paceSecPerKm: 427, date: now.subtract(const Duration(days: 21)), clubName: 'Bandung Ridge Crew', isMe: true),
+          SegmentEffort(athleteName: 'Salsa Permata', athleteInitials: 'SP', avatarColorHex: 0xFF0D9488, timeSec: 1298, paceSecPerKm: 464, date: now.subtract(const Duration(days: 50)), clubName: 'Bandung Ridge Crew', isFollowing: true),
         ],
       ),
       Segment(
@@ -330,8 +412,8 @@ class SeedData {
         name: 'Monas East Promenade',
         location: 'Gambir, Jakarta',
         sportType: SportType.run,
-        points: monasEastPts,
-        distanceM: 2100,
+        points: monasEast,
+        distanceM: AnalyticsEngine.totalDistance(monasEast),
         avgGradePct: 0.1,
         elevationGainM: 4,
         komName: 'Alex Pratama',
@@ -342,8 +424,8 @@ class SeedData {
         myRank: 1,
         attemptsCount: 5,
         leaderboardEntries: [
-          SegmentEffort(athleteName: 'Alex Pratama', athleteInitials: 'AP', avatarColorHex: 0xFFC8FF00, timeSec: 502, paceSecPerKm: 239, date: now.subtract(const Duration(days: 9)), isMe: true),
-          SegmentEffort(athleteName: 'Dinda Kusuma', athleteInitials: 'DK', avatarColorHex: 0xFFFB7185, timeSec: 558, paceSecPerKm: 266, date: now.subtract(const Duration(days: 17)), isFollowing: true),
+          SegmentEffort(athleteName: 'Alex Pratama', athleteInitials: 'AP', avatarColorHex: 0xFF20242A, timeSec: 502, paceSecPerKm: 239, date: now.subtract(const Duration(days: 9)), isMe: true),
+          SegmentEffort(athleteName: 'Dinda Kusuma', athleteInitials: 'DK', avatarColorHex: 0xFFDF3E53, timeSec: 558, paceSecPerKm: 266, date: now.subtract(const Duration(days: 17)), isFollowing: true),
         ],
       ),
     ];
@@ -351,17 +433,23 @@ class SeedData {
 
   static List<SavedRoute> buildRoutes() {
     final now = DateTime.now();
+    final rGbk = _traceWaypoints(_repeatLoop(_gbkRing, 5), stepsPerSegment: 2, targetPaceSecPerKm: 280, baseEle: 15, eleAmp: 3, baseHr: 152, baseCad: 176);
+    final rCfd = _traceWaypoints(_outAndBack(_sudirmanToHi), stepsPerSegment: 2, targetPaceSecPerKm: 295, baseEle: 12, eleAmp: 12, baseHr: 148, baseCad: 174);
+    final rBogor = _traceWaypoints(_repeatLoop(_bogorGarden, 2), stepsPerSegment: 2, targetPaceSecPerKm: 300, baseEle: 242, eleAmp: 15, baseHr: 154, baseCad: 172);
+    final rLembang = _traceWaypoints(_outAndBack(_lembangTrail), stepsPerSegment: 2, targetPaceSecPerKm: 420, baseEle: 1180, eleAmp: 240, baseHr: 158, baseCad: 162, uphillLeg: true);
+    final rSanur = _traceWaypoints(_outAndBack(_sanurCoast), stepsPerSegment: 2, targetPaceSecPerKm: 302, baseEle: 4, eleAmp: 2, baseHr: 145, baseCad: 174);
+
     return [
       SavedRoute(
         id: 'rt_gbk_10k',
-        name: 'GBK Inner & Outer 10K Loop',
-        description: 'Fast flat morning circuit around Gelora Bung Karno with shaded trees and water fountains.',
+        name: 'GBK Ring Road 5-Lap Tempo',
+        description: 'Flat fast circuit hugging Gelora Bung Karno Main Stadium with water stations.',
         location: 'Senayan, Jakarta',
         sportType: SportType.run,
-        points: _buildLoop(centerLat: -6.2186, centerLng: 106.8020, radiusLat: 0.0042, radiusLng: 0.0047, pointsCount: 60, totalDurationSec: 2880, baseEle: 15, eleAmp: 3.5, baseHr: 150, baseCad: 176, loops: 2),
-        distanceM: 10200,
-        elevationGainM: 28,
-        estimatedTimeSec: 2920,
+        points: rGbk,
+        distanceM: AnalyticsEngine.totalDistance(rGbk),
+        elevationGainM: AnalyticsEngine.computeElevation(rGbk).gain,
+        estimatedTimeSec: rGbk.last.timestampSec,
         surfacePavedPct: 98,
         difficulty: 'Easy',
         isStarred: true,
@@ -369,14 +457,14 @@ class SeedData {
       ),
       SavedRoute(
         id: 'rt_cfd_12k',
-        name: 'CFD Sudirman – Bundaran HI 12K',
-        description: 'Iconic car-free Sunday boulevard route from FX Sudirman to HI Roundabout and back.',
+        name: 'CFD Sudirman – Bundaran HI',
+        description: 'Classic car-free Sunday boulevard run from Senayan to Bundaran HI and back.',
         location: 'Central Jakarta',
         sportType: SportType.run,
-        points: _buildOutAndBack(startLat: -6.2248, startLng: 106.8045, endLat: -6.1950, endLng: 106.8230, pointsCount: 64, totalDurationSec: 3600, baseEle: 12, climbM: 16, baseHr: 148, baseCad: 174),
-        distanceM: 12100,
-        elevationGainM: 46,
-        estimatedTimeSec: 3660,
+        points: rCfd,
+        distanceM: AnalyticsEngine.totalDistance(rCfd),
+        elevationGainM: AnalyticsEngine.computeElevation(rCfd).gain,
+        estimatedTimeSec: rCfd.last.timestampSec,
         surfacePavedPct: 100,
         difficulty: 'Easy',
         isStarred: true,
@@ -384,29 +472,28 @@ class SeedData {
       ),
       SavedRoute(
         id: 'rt_bogor_8k',
-        name: 'Kebun Raya Bogor Shade Run',
-        description: 'Rolling canopy loop through the historic botanical garden — cool air before 7 AM.',
+        name: 'Kebun Raya Bogor Shade Loop',
+        description: 'Rolling canopy loop around Bogor Botanical Garden — cool air before 7 AM.',
         location: 'Bogor, West Java',
         sportType: SportType.run,
-        points: _buildLoop(centerLat: -6.5976, centerLng: 106.7996, radiusLat: 0.0052, radiusLng: 0.0046, pointsCount: 54, totalDurationSec: 2580, baseEle: 242, eleAmp: 15, baseHr: 154, baseCad: 172, loops: 2),
-        distanceM: 8400,
-        elevationGainM: 112,
-        estimatedTimeSec: 2640,
-        surfacePavedPct: 82,
+        points: rBogor,
+        distanceM: AnalyticsEngine.totalDistance(rBogor),
+        elevationGainM: AnalyticsEngine.computeElevation(rBogor).gain,
+        estimatedTimeSec: rBogor.last.timestampSec,
+        surfacePavedPct: 86,
         difficulty: 'Moderate',
-        isStarred: false,
         createdAt: now.subtract(const Duration(days: 12)),
       ),
       SavedRoute(
         id: 'rt_lembang_trail',
-        name: 'Lembang Pine Forest 14K Trail',
-        description: 'Single-track climbs through mist-wrapped pines with volcanic ridge overlooks.',
+        name: 'Lembang Pine Forest Trail',
+        description: 'Single-track climb through mist-wrapped pines with ridge overlooks.',
         location: 'Bandung, West Java',
         sportType: SportType.trailRun,
-        points: _buildOutAndBack(startLat: -6.8168, startLng: 107.6191, endLat: -6.7910, endLng: 107.6380, pointsCount: 68, totalDurationSec: 5400, baseEle: 1180, climbM: 340, baseHr: 158, baseCad: 160, curveOffset: 0.0022),
-        distanceM: 14300,
-        elevationGainM: 486,
-        estimatedTimeSec: 5580,
+        points: rLembang,
+        distanceM: AnalyticsEngine.totalDistance(rLembang),
+        elevationGainM: AnalyticsEngine.computeElevation(rLembang).gain,
+        estimatedTimeSec: rLembang.last.timestampSec,
         surfacePavedPct: 18,
         difficulty: 'Hard',
         isStarred: true,
@@ -414,14 +501,14 @@ class SeedData {
       ),
       SavedRoute(
         id: 'rt_sanur_15k',
-        name: 'Sanur Sunrise Boardwalk 15K',
-        description: 'Flat coastal sunrise cruise with ocean breeze along Sanur Beach.',
+        name: 'Sanur Sunrise Boardwalk',
+        description: 'Flat coastal sunrise cruise along Pantai Sanur beach path.',
         location: 'Bali, Indonesia',
         sportType: SportType.run,
-        points: _buildOutAndBack(startLat: -8.6978, startLng: 115.2625, endLat: -8.6590, endLng: 115.2640, pointsCount: 58, totalDurationSec: 4520, baseEle: 4, climbM: 3, baseHr: 145, baseCad: 174, curveOffset: 0.0005),
-        distanceM: 15000,
-        elevationGainM: 22,
-        estimatedTimeSec: 4650,
+        points: rSanur,
+        distanceM: AnalyticsEngine.totalDistance(rSanur),
+        elevationGainM: AnalyticsEngine.computeElevation(rSanur).gain,
+        estimatedTimeSec: rSanur.last.timestampSec,
         surfacePavedPct: 90,
         difficulty: 'Easy',
         createdAt: now.subtract(const Duration(days: 40)),
@@ -445,7 +532,7 @@ class SeedData {
           type: GearType.shoe,
           brand: 'Nike',
           model: 'Vaporfly 3',
-          nickname: 'Volt Race Day',
+          nickname: 'Race Day',
           currentKm: 148.2,
           maxKm: 350,
           isDefault: false,
@@ -457,7 +544,7 @@ class SeedData {
           model: 'Speedgoat 6',
           nickname: 'Lembang Trail',
           currentKm: 418.0,
-          maxKm: 500, // Triggers >80% replacement warning!
+          maxKm: 500,
           isDefault: false,
         ),
       ];
@@ -491,49 +578,49 @@ class SeedData {
           id: 'club_gbk',
           name: 'GBK Dawn Pacers',
           location: 'Senayan, Jakarta',
-          description: 'Sub-25 to Sub-18 5K morning runners meeting every Tue/Thu/Sun at Gate 7 GBK.',
+          description: 'Sub-25 to Sub-18 5K morning runners meeting Tue/Thu/Sun at Gate 7 GBK.',
           sportType: SportType.run,
           memberCount: 2840,
-          accentColorHex: 0xFFC8FF00,
+          accentColorHex: 0xFF5CB800,
           isJoined: true,
-          weeklyEvent: 'Thu Track Threshold · 5:30 AM',
+          weeklyEvent: 'Thu Track · 5:30 AM',
           leaderboard: [
-            ClubMemberStat(name: 'Raka Wijaya', initials: 'RW', avatarColorHex: 0xFF22D3EE, weeklyKm: 62.4, avgPaceSecPerKm: 274, elevationM: 284, runsCount: 6),
-            ClubMemberStat(name: 'Alex Pratama', initials: 'AP', avatarColorHex: 0xFFC8FF00, weeklyKm: 48.6, avgPaceSecPerKm: 285, elevationM: 196, runsCount: 5, isMe: true),
-            ClubMemberStat(name: 'Dinda Kusuma', initials: 'DK', avatarColorHex: 0xFFFB7185, weeklyKm: 41.2, avgPaceSecPerKm: 302, elevationM: 142, runsCount: 4),
-            ClubMemberStat(name: 'Bima Santoso', initials: 'BS', avatarColorHex: 0xFFFACC15, weeklyKm: 36.8, avgPaceSecPerKm: 291, elevationM: 220, runsCount: 4),
-            ClubMemberStat(name: 'Nadia Putri', initials: 'NP', avatarColorHex: 0xFFA78BFA, weeklyKm: 29.5, avgPaceSecPerKm: 325, elevationM: 94, runsCount: 3),
+            ClubMemberStat(name: 'Raka Wijaya', initials: 'RW', avatarColorHex: 0xFF0088CC, weeklyKm: 62.4, avgPaceSecPerKm: 274, elevationM: 284, runsCount: 6),
+            ClubMemberStat(name: 'Alex Pratama', initials: 'AP', avatarColorHex: 0xFF20242A, weeklyKm: 48.6, avgPaceSecPerKm: 285, elevationM: 196, runsCount: 5, isMe: true),
+            ClubMemberStat(name: 'Dinda Kusuma', initials: 'DK', avatarColorHex: 0xFFDF3E53, weeklyKm: 41.2, avgPaceSecPerKm: 302, elevationM: 142, runsCount: 4),
+            ClubMemberStat(name: 'Bima Santoso', initials: 'BS', avatarColorHex: 0xFFC48B00, weeklyKm: 36.8, avgPaceSecPerKm: 291, elevationM: 220, runsCount: 4),
+            ClubMemberStat(name: 'Nadia Putri', initials: 'NP', avatarColorHex: 0xFF6E56CF, weeklyKm: 29.5, avgPaceSecPerKm: 325, elevationM: 94, runsCount: 3),
           ],
         ),
         Club(
           id: 'club_sudirman',
           name: 'Sudirman Runners',
           location: 'Central Jakarta',
-          description: 'City boulevard long-run community powered by espresso post-CFD.',
+          description: 'City boulevard long-run community powered by post-CFD coffee.',
           sportType: SportType.run,
           memberCount: 5120,
-          accentColorHex: 0xFF22D3EE,
+          accentColorHex: 0xFF0088CC,
           isJoined: true,
-          weeklyEvent: 'Sunday CFD Long Run · 6:00 AM',
+          weeklyEvent: 'Sun CFD Long Run · 6 AM',
           leaderboard: [
-            ClubMemberStat(name: 'Fajar Nugroho', initials: 'FN', avatarColorHex: 0xFF34D399, weeklyKm: 55.1, avgPaceSecPerKm: 298, elevationM: 310, runsCount: 5),
-            ClubMemberStat(name: 'Alex Pratama', initials: 'AP', avatarColorHex: 0xFFC8FF00, weeklyKm: 48.6, avgPaceSecPerKm: 285, elevationM: 196, runsCount: 5, isMe: true),
-            ClubMemberStat(name: 'Salsa Permata', initials: 'SP', avatarColorHex: 0xFF38BDF8, weeklyKm: 34.0, avgPaceSecPerKm: 314, elevationM: 112, runsCount: 4),
+            ClubMemberStat(name: 'Fajar Nugroho', initials: 'FN', avatarColorHex: 0xFF22A06B, weeklyKm: 55.1, avgPaceSecPerKm: 298, elevationM: 310, runsCount: 5),
+            ClubMemberStat(name: 'Alex Pratama', initials: 'AP', avatarColorHex: 0xFF20242A, weeklyKm: 48.6, avgPaceSecPerKm: 285, elevationM: 196, runsCount: 5, isMe: true),
+            ClubMemberStat(name: 'Salsa Permata', initials: 'SP', avatarColorHex: 0xFF0D9488, weeklyKm: 34.0, avgPaceSecPerKm: 314, elevationM: 112, runsCount: 4),
           ],
         ),
         Club(
           id: 'club_bandung',
           name: 'Bandung Ridge Crew',
           location: 'Lembang, Bandung',
-          description: 'Mountain trail runners chasing vertical meters across West Java volcanoes.',
+          description: 'Mountain trail runners chasing vertical meters across West Java.',
           sportType: SportType.trailRun,
           memberCount: 1190,
-          accentColorHex: 0xFF34D399,
+          accentColorHex: 0xFF22A06B,
           isJoined: false,
-          weeklyEvent: 'Saturday Tangkuban Ridge · 6:15 AM',
+          weeklyEvent: 'Sat Ridge Run · 6:15 AM',
           leaderboard: [
-            ClubMemberStat(name: 'Fajar Nugroho', initials: 'FN', avatarColorHex: 0xFF34D399, weeklyKm: 46.8, avgPaceSecPerKm: 378, elevationM: 1840, runsCount: 4),
-            ClubMemberStat(name: 'Salsa Permata', initials: 'SP', avatarColorHex: 0xFF38BDF8, weeklyKm: 39.2, avgPaceSecPerKm: 395, elevationM: 1410, runsCount: 4),
+            ClubMemberStat(name: 'Fajar Nugroho', initials: 'FN', avatarColorHex: 0xFF22A06B, weeklyKm: 46.8, avgPaceSecPerKm: 378, elevationM: 1840, runsCount: 4),
+            ClubMemberStat(name: 'Salsa Permata', initials: 'SP', avatarColorHex: 0xFF0D9488, weeklyKm: 39.2, avgPaceSecPerKm: 395, elevationM: 1410, runsCount: 4),
           ],
         ),
         Club(
@@ -543,11 +630,11 @@ class SeedData {
           description: 'Dawn tarmac loops and fast PIK coffee rides.',
           sportType: SportType.ride,
           memberCount: 1870,
-          accentColorHex: 0xFFFACC15,
+          accentColorHex: 0xFFC48B00,
           isJoined: false,
-          weeklyEvent: 'Wednesday Loop · 5:15 AM',
+          weeklyEvent: 'Wed Loop · 5:15 AM',
           leaderboard: [
-            ClubMemberStat(name: 'Bima Santoso', initials: 'BS', avatarColorHex: 0xFFFACC15, weeklyKm: 186.0, avgPaceSecPerKm: 108, elevationM: 640, runsCount: 4),
+            ClubMemberStat(name: 'Bima Santoso', initials: 'BS', avatarColorHex: 0xFFC48B00, weeklyKm: 186.0, avgPaceSecPerKm: 108, elevationM: 640, runsCount: 4),
           ],
         ),
       ];
@@ -556,7 +643,7 @@ class SeedData {
         Challenge(
           id: 'ch_monthly_100k',
           title: 'Volt 100K Distance Challenge',
-          subtitle: 'Run 100 km this month to unlock the Electric Volt Shield trophy.',
+          subtitle: 'Run 100 km this month to earn the Volt Shield trophy.',
           badgeLabel: '100K',
           metric: ChallengeMetric.distanceKm,
           targetValue: 100,
@@ -564,7 +651,7 @@ class SeedData {
           participantsCount: 84210,
           daysRemaining: 6,
           isJoined: true,
-          accentColorHex: 0xFFC8FF00,
+          accentColorHex: 0xFF5CB800,
         ),
         Challenge(
           id: 'ch_half_marathon',
@@ -577,7 +664,7 @@ class SeedData {
           participantsCount: 52340,
           daysRemaining: 6,
           isJoined: true,
-          accentColorHex: 0xFF22D3EE,
+          accentColorHex: 0xFF0088CC,
         ),
         Challenge(
           id: 'ch_climber_500',
@@ -590,7 +677,7 @@ class SeedData {
           participantsCount: 29480,
           daysRemaining: 6,
           isJoined: true,
-          accentColorHex: 0xFF34D399,
+          accentColorHex: 0xFF22A06B,
         ),
         Challenge(
           id: 'ch_consistency_8',
@@ -603,7 +690,7 @@ class SeedData {
           participantsCount: 61800,
           daysRemaining: 6,
           isJoined: false,
-          accentColorHex: 0xFFFACC15,
+          accentColorHex: 0xFFC48B00,
         ),
         Challenge(
           id: 'ch_speed_5k',
@@ -616,35 +703,9 @@ class SeedData {
           participantsCount: 97400,
           daysRemaining: 6,
           isJoined: true,
-          accentColorHex: 0xFFFB7185,
+          accentColorHex: 0xFFDF3E53,
         ),
       ];
-
-  static List<TrackPoint> _scalePointsToDistance(
-    List<TrackPoint> points,
-    double targetDistM,
-  ) {
-    if (points.length < 2 || targetDistM <= 10) return points;
-    final actual = AnalyticsEngine.totalDistance(points);
-    if (actual <= 10) return points;
-    final scale = targetDistM / actual;
-    final avgLat =
-        points.map((p) => p.lat).reduce((a, b) => a + b) / points.length;
-    final avgLng =
-        points.map((p) => p.lng).reduce((a, b) => a + b) / points.length;
-    return points
-        .map(
-          (p) => TrackPoint(
-            lat: avgLat + (p.lat - avgLat) * scale,
-            lng: avgLng + (p.lng - avgLng) * scale,
-            elevationM: p.elevationM,
-            timestampSec: p.timestampSec,
-            heartRate: p.heartRate,
-            cadence: p.cadence,
-          ),
-        )
-        .toList();
-  }
 
   static List<Activity> buildActivities() {
     final now = DateTime.now();
@@ -664,8 +725,6 @@ class SeedData {
       required int hour,
       required int minute,
       required String location,
-      required double distM,
-      required int durationSec,
       required List<TrackPoint> points,
       required int avgHr,
       required int maxHr,
@@ -683,11 +742,13 @@ class SeedData {
     }) {
       final started = DateTime(now.year, now.month, now.day, hour, minute)
           .subtract(Duration(days: daysAgo));
-      final scaledPts = _scalePointsToDistance(points, distM);
-      final ele = AnalyticsEngine.computeElevation(scaledPts);
+      // Compute distance & time directly from actual street-following GPS waypoints
+      final distM = AnalyticsEngine.totalDistance(points);
+      final durationSec = math.max(60, points.last.timestampSec);
+      final ele = AnalyticsEngine.computeElevation(points);
       final pace = distM > 0 ? (durationSec / distM) * 1000.0 : 300.0;
-      final gap = AnalyticsEngine.averageGapFromPoints(scaledPts, pace);
-      final splits = AnalyticsEngine.computeSplits(scaledPts);
+      final gap = AnalyticsEngine.averageGapFromPoints(points, pace);
+      final splits = AnalyticsEngine.computeSplits(points);
       final effort = AnalyticsEngine.estimateRelativeEffort(
         movingTimeSec: durationSec,
         avgHr: avgHr,
@@ -708,7 +769,7 @@ class SeedData {
         location: location,
         distanceM: distM,
         movingTimeSec: durationSec,
-        elapsedTimeSec: durationSec + 42,
+        elapsedTimeSec: durationSec + 38,
         elevationGainM: ele.gain,
         elevationLossM: ele.loss,
         avgPaceSecPerKm: pace,
@@ -719,12 +780,12 @@ class SeedData {
         relativeEffort: effort,
         perceivedExertion: perceived,
         gearId: gearId,
-        hideStartEnd: isOwn && location.contains('Senayan'),
+        hideStartEnd: false,
         kudosCount: kudos,
         likedByMe: likedByMe,
         kudosNames: kudosNames,
         comments: comments,
-        routePoints: scaledPts,
+        routePoints: points,
         splits: splits,
         matchedSegmentIds: matchedSegs,
         prCount: prs,
@@ -734,25 +795,22 @@ class SeedData {
     }
 
     return [
-      // 1 — Own latest highlight run (Today)
       make(
         id: 'act_01',
         athleteId: 'me',
         athleteName: 'Alex Pratama',
         initials: 'AP',
-        colorHex: 0xFFC8FF00,
+        colorHex: 0xFF20242A,
         isOwn: true,
-        title: 'GBK Threshold Intervals ⚡',
-        desc: '3 x 2K at half-marathon effort around the inner ring. Legs felt super snappy in the Vaporflys!',
+        title: 'GBK Threshold Intervals',
+        desc: '3 x 2K at half-marathon effort on the GBK main ring road. Legs felt snappy in the Vaporflys.',
         sport: SportType.run,
         runType: RunType.workout,
         daysAgo: 0,
         hour: 6,
         minute: 12,
         location: 'Senayan, Jakarta',
-        distM: 10040,
-        durationSec: 2742, // ~4:33/km
-        points: _buildLoop(centerLat: -6.2186, centerLng: 106.8020, radiusLat: 0.0038, radiusLng: 0.0044, pointsCount: 72, totalDurationSec: 2742, baseEle: 15, eleAmp: 4, baseHr: 156, baseCad: 180, loops: 2),
+        points: _traceWaypoints(_repeatLoop(_gbkRing, 8), stepsPerSegment: 2, targetPaceSecPerKm: 273, baseEle: 15, eleAmp: 3.5, baseHr: 158, baseCad: 182),
         avgHr: 168,
         maxHr: 187,
         cadence: 182,
@@ -761,33 +819,30 @@ class SeedData {
         kudos: 42,
         kudosNames: ['Raka Wijaya', 'Dinda Kusuma', 'Bima Santoso'],
         comments: [
-          ActivityComment(id: 'c1', activityId: 'act_01', authorName: 'Raka Wijaya', authorInitials: 'RW', authorAvatarColorHex: 0xFF22D3EE, text: 'Insane splits bro! Sub-4:30 soon 🔥', createdAt: now.subtract(const Duration(hours: 2))),
-          ActivityComment(id: 'c2', activityId: 'act_01', authorName: 'Dinda Kusuma', authorInitials: 'DK', authorAvatarColorHex: 0xFFFB7185, text: 'See you at Gate 7 Thursday!', createdAt: now.subtract(const Duration(hours: 1))),
+          ActivityComment(id: 'c1', activityId: 'act_01', authorName: 'Raka Wijaya', authorInitials: 'RW', authorAvatarColorHex: 0xFF0088CC, text: 'Strong splits bro! Sub-4:30 soon.', createdAt: now.subtract(const Duration(hours: 2))),
+          ActivityComment(id: 'c2', activityId: 'act_01', authorName: 'Dinda Kusuma', authorInitials: 'DK', authorAvatarColorHex: 0xFFDF3E53, text: 'See you at Gate 7 Thursday!', createdAt: now.subtract(const Duration(hours: 1))),
         ],
         matchedSegs: ['seg_gbk_1k', 'seg_sudirman_2k'],
         prs: 2,
         koms: 1,
         clubId: 'club_gbk',
       ),
-      // 2 — Friend run (Today)
       make(
         id: 'act_02',
         athleteId: 'raka',
         athleteName: 'Raka Wijaya',
         initials: 'RW',
-        colorHex: 0xFF22D3EE,
+        colorHex: 0xFF0088CC,
         isOwn: false,
         title: 'Sunrise CFD Negative Split',
-        desc: 'Easy out to Bundaran HI, opened the throttle on the return past FX.',
+        desc: 'Easy out to Bundaran HI along Sudirman, picked up pace on the return past FX.',
         sport: SportType.run,
         runType: RunType.longRun,
         daysAgo: 0,
         hour: 5,
         minute: 48,
         location: 'Central Jakarta',
-        distM: 14200,
-        durationSec: 4032,
-        points: _buildOutAndBack(startLat: -6.2248, startLng: 106.8045, endLat: -6.1920, endLng: 106.8235, pointsCount: 70, totalDurationSec: 4032, baseEle: 12, climbM: 18, baseHr: 152, baseCad: 178),
+        points: _traceWaypoints(_outAndBack(_sudirmanToHi), stepsPerSegment: 3, targetPaceSecPerKm: 284, baseEle: 12, eleAmp: 10, baseHr: 154, baseCad: 179),
         avgHr: 160,
         maxHr: 182,
         cadence: 179,
@@ -797,25 +852,22 @@ class SeedData {
         prs: 1,
         clubId: 'club_gbk',
       ),
-      // 3 — Friend trail run (Yesterday)
       make(
         id: 'act_03',
         athleteId: 'dinda',
         athleteName: 'Dinda Kusuma',
         initials: 'DK',
-        colorHex: 0xFFFB7185,
+        colorHex: 0xFFDF3E53,
         isOwn: false,
-        title: 'Morning Coffee Shakeout @ Monas',
-        desc: 'Keeping cadence high and heart rate strictly Zone 2.',
+        title: 'Morning Shakeout @ Monas',
+        desc: 'Two easy laps around Medan Merdeka keeping heart rate strictly Zone 2.',
         sport: SportType.run,
         runType: RunType.none,
         daysAgo: 1,
         hour: 6,
         minute: 30,
         location: 'Gambir, Jakarta',
-        distM: 6420,
-        durationSec: 2118,
-        points: _buildLoop(centerLat: -6.1754, centerLng: 106.8272, radiusLat: 0.0038, radiusLng: 0.0038, pointsCount: 48, totalDurationSec: 2118, baseEle: 11, eleAmp: 2, baseHr: 138, baseCad: 172, loops: 2),
+        points: _traceWaypoints(_repeatLoop(_monasSquare, 2), stepsPerSegment: 3, targetPaceSecPerKm: 328, baseEle: 11, eleAmp: 1.5, baseHr: 138, baseCad: 173),
         avgHr: 141,
         maxHr: 154,
         cadence: 173,
@@ -825,25 +877,30 @@ class SeedData {
         matchedSegs: ['seg_monas_east'],
         clubId: 'club_gbk',
       ),
-      // 4 — Own long run (3 days ago)
       make(
         id: 'act_04',
         athleteId: 'me',
         athleteName: 'Alex Pratama',
         initials: 'AP',
-        colorHex: 0xFFC8FF00,
+        colorHex: 0xFF20242A,
         isOwn: true,
-        title: 'Sunday CFD Half Marathon Build',
-        desc: 'Cruised the boulevard with GBK Dawn Pacers. Locked into marathon goal pace for the final 6K.',
+        title: 'Sunday Sudirman Half Build',
+        desc: 'Cruised the Sudirman–Thamrin corridor with GBK Dawn Pacers. Locked marathon pace late.',
         sport: SportType.run,
         runType: RunType.longRun,
         daysAgo: 3,
         hour: 5,
         minute: 35,
         location: 'Sudirman, Jakarta',
-        distM: 21240,
-        durationSec: 6188, // ~4:51/km
-        points: _buildOutAndBack(startLat: -6.2248, startLng: 106.8045, endLat: -6.1880, endLng: 106.8235, pointsCount: 84, totalDurationSec: 6188, baseEle: 12, climbM: 24, baseHr: 148, baseCad: 176),
+        points: _traceWaypoints(
+          [..._outAndBack(_sudirmanToHi, repeats: 2), ..._sudirmanToHi.skip(1)],
+          stepsPerSegment: 2,
+          targetPaceSecPerKm: 291,
+          baseEle: 12,
+          eleAmp: 14,
+          baseHr: 149,
+          baseCad: 176,
+        ),
         avgHr: 159,
         maxHr: 179,
         cadence: 176,
@@ -855,78 +912,68 @@ class SeedData {
         prs: 1,
         clubId: 'club_sudirman',
       ),
-      // 5 — Own matched GBK run (5 days ago)
       make(
         id: 'act_05',
         athleteId: 'me',
         athleteName: 'Alex Pratama',
         initials: 'AP',
-        colorHex: 0xFFC8FF00,
+        colorHex: 0xFF20242A,
         isOwn: true,
-        title: 'GBK Steady Aerobic 10K',
-        desc: 'Dialing back effort after hill sprints. Humidity was brutal at 88%.',
+        title: 'SCBD – Senopati Steady Run',
+        desc: 'Humid evening loop around SCBD and Senopati. Kept cadence smooth.',
         sport: SportType.run,
         runType: RunType.none,
         daysAgo: 5,
         hour: 17,
         minute: 18,
-        location: 'Senayan, Jakarta',
-        distM: 10120,
-        durationSec: 2995,
-        points: _buildLoop(centerLat: -6.2186, centerLng: 106.8020, radiusLat: 0.0038, radiusLng: 0.0044, pointsCount: 64, totalDurationSec: 2995, baseEle: 15, eleAmp: 3.8, baseHr: 146, baseCad: 174, loops: 2, phase: 0.2),
+        location: 'South Jakarta',
+        points: _traceWaypoints(_repeatLoop(_scbdSenopati, 2), stepsPerSegment: 3, targetPaceSecPerKm: 298, baseEle: 14, eleAmp: 5, baseHr: 146, baseCad: 175),
         avgHr: 152,
         maxHr: 169,
         cadence: 175,
         perceived: 5,
         gearId: 'gear_superblast',
         kudos: 31,
-        matchedSegs: ['seg_gbk_1k'],
         clubId: 'club_gbk',
       ),
-      // 6 — Friend bike ride (6 days ago)
       make(
         id: 'act_06',
         athleteId: 'bima',
         athleteName: 'Bima Santoso',
         initials: 'BS',
-        colorHex: 0xFFFACC15,
+        colorHex: 0xFFC48B00,
         isOwn: false,
-        title: 'PIK Aero Loop Dawn Ride',
-        desc: 'Smooth paceline at 36 km/h average before office traffic.',
+        title: 'Morning Sudirman – Monas Ride',
+        desc: 'Fast dawn spin before office traffic.',
         sport: SportType.ride,
         runType: RunType.workout,
         daysAgo: 6,
         hour: 5,
         minute: 20,
-        location: 'North Jakarta',
-        distM: 42600,
-        durationSec: 4620,
-        points: _buildOutAndBack(startLat: -6.1200, startLng: 106.7420, endLat: -6.0820, endLng: 106.7160, pointsCount: 64, totalDurationSec: 4620, baseEle: 3, climbM: 12, baseHr: 142, baseCad: 92),
+        location: 'Central Jakarta',
+        points: _traceWaypoints(_outAndBack(_sudirmanToHi, repeats: 2), stepsPerSegment: 2, targetPaceSecPerKm: 108, baseEle: 12, eleAmp: 9, baseHr: 144, baseCad: 91),
         avgHr: 149,
         maxHr: 174,
         cadence: 91,
         kudos: 44,
         clubId: 'club_senayan_ride',
       ),
-      // 7 — Own race PR (9 days ago)
       make(
         id: 'act_07',
         athleteId: 'me',
         athleteName: 'Alex Pratama',
         initials: 'AP',
-        colorHex: 0xFFC8FF00,
+        colorHex: 0xFF20242A,
         isOwn: true,
-        title: 'Monas Heritage 10K Race 🏁',
-        desc: 'All-out race execution! Snagged the KOM on Monas East Promenade and a fresh 5K split PR.',
+        title: 'Monas Heritage 10K Race',
+        desc: 'All-out race execution around Medan Merdeka. New 5K & 10K PRs.',
         sport: SportType.run,
         runType: RunType.race,
         daysAgo: 9,
         hour: 6,
         minute: 0,
         location: 'Gambir, Jakarta',
-        distM: 10020,
-        durationSec: 2568, // ~4:16/km!
-        points: _buildLoop(centerLat: -6.1754, centerLng: 106.8272, radiusLat: 0.0040, radiusLng: 0.0040, pointsCount: 72, totalDurationSec: 2568, baseEle: 11, eleAmp: 2.2, baseHr: 172, baseCad: 186, loops: 2),
+        points: _traceWaypoints(_repeatLoop(_monasSquare, 3), stepsPerSegment: 2, targetPaceSecPerKm: 256, baseEle: 11, eleAmp: 2, baseHr: 172, baseCad: 186),
         avgHr: 180,
         maxHr: 191,
         cadence: 186,
@@ -938,25 +985,22 @@ class SeedData {
         koms: 1,
         clubId: 'club_sudirman',
       ),
-      // 8 — Own easy recovery (11 days ago)
       make(
         id: 'act_08',
         athleteId: 'me',
         athleteName: 'Alex Pratama',
         initials: 'AP',
-        colorHex: 0xFFC8FF00,
+        colorHex: 0xFF20242A,
         isOwn: true,
-        title: 'Easy Evening Shakeout',
-        desc: 'Keeping legs loose under 142 bpm.',
+        title: 'Easy Evening GBK Shakeout',
+        desc: '5 laps keeping legs loose under 142 bpm.',
         sport: SportType.run,
         runType: RunType.none,
         daysAgo: 11,
         hour: 18,
         minute: 5,
         location: 'Senayan, Jakarta',
-        distM: 5250,
-        durationSec: 1760,
-        points: _buildLoop(centerLat: -6.2186, centerLng: 106.8020, radiusLat: 0.0033, radiusLng: 0.0038, pointsCount: 44, totalDurationSec: 1760, baseEle: 15, eleAmp: 2.5, baseHr: 132, baseCad: 168),
+        points: _traceWaypoints(_repeatLoop(_gbkRing, 5), stepsPerSegment: 2, targetPaceSecPerKm: 332, baseEle: 15, eleAmp: 2, baseHr: 132, baseCad: 169),
         avgHr: 136,
         maxHr: 147,
         cadence: 169,
@@ -966,15 +1010,14 @@ class SeedData {
         matchedSegs: ['seg_gbk_1k'],
         clubId: 'club_gbk',
       ),
-      // 9 — Own Bogor rolling run (15 days ago)
       make(
         id: 'act_09',
         athleteId: 'me',
         athleteName: 'Alex Pratama',
         initials: 'AP',
-        colorHex: 0xFFC8FF00,
+        colorHex: 0xFF20242A,
         isOwn: true,
-        title: 'Kebun Raya Bogor Canopy Tempo',
+        title: 'Kebun Raya Bogor Tempo',
         desc: 'Cool 23°C morning mist under giant banyan trees.',
         sport: SportType.run,
         runType: RunType.workout,
@@ -982,9 +1025,7 @@ class SeedData {
         hour: 6,
         minute: 15,
         location: 'Bogor, West Java',
-        distM: 9400,
-        durationSec: 2740,
-        points: _buildLoop(centerLat: -6.5976, centerLng: 106.7996, radiusLat: 0.0049, radiusLng: 0.0044, pointsCount: 60, totalDurationSec: 2740, baseEle: 242, eleAmp: 16, baseHr: 158, baseCad: 174, loops: 2),
+        points: _traceWaypoints(_repeatLoop(_bogorGarden, 2), stepsPerSegment: 3, targetPaceSecPerKm: 290, baseEle: 242, eleAmp: 16, baseHr: 158, baseCad: 175),
         avgHr: 164,
         maxHr: 183,
         cadence: 175,
@@ -994,25 +1035,22 @@ class SeedData {
         matchedSegs: ['seg_bogor_loop'],
         clubId: 'club_sudirman',
       ),
-      // 10 — Own Lembang Trail (21 days ago)
       make(
         id: 'act_10',
         athleteId: 'me',
         athleteName: 'Alex Pratama',
         initials: 'AP',
-        colorHex: 0xFFC8FF00,
+        colorHex: 0xFF20242A,
         isOwn: true,
-        title: 'Lembang Pine Ridge Trail 14K',
-        desc: 'Steep technical singletrack up to the lookout. Speedgoats gripped the red clay effortlessly!',
+        title: 'Lembang Pine Ridge Trail',
+        desc: 'Steep singletrack climb up to the ridge lookout. Speedgoats handled the clay cleanly.',
         sport: SportType.trailRun,
         runType: RunType.longRun,
         daysAgo: 21,
         hour: 6,
         minute: 40,
         location: 'Bandung, West Java',
-        distM: 14100,
-        durationSec: 5280,
-        points: _buildOutAndBack(startLat: -6.8168, startLng: 107.6191, endLat: -6.7920, endLng: 107.6365, pointsCount: 74, totalDurationSec: 5280, baseEle: 1180, climbM: 325, baseHr: 154, baseCad: 162, curveOffset: 0.0020),
+        points: _traceWaypoints(_outAndBack(_lembangTrail), stepsPerSegment: 3, targetPaceSecPerKm: 398, baseEle: 1180, eleAmp: 230, baseHr: 156, baseCad: 163, uphillLeg: true),
         avgHr: 161,
         maxHr: 184,
         cadence: 163,
@@ -1023,68 +1061,12 @@ class SeedData {
         prs: 1,
         clubId: 'club_bandung',
       ),
-      // 11 — Own matched GBK run (24 days ago)
       make(
         id: 'act_11',
-        athleteId: 'me',
-        athleteName: 'Alex Pratama',
-        initials: 'AP',
-        colorHex: 0xFFC8FF00,
-        isOwn: true,
-        title: 'GBK Progression 10K',
-        desc: 'Started at 5:20/km, finished last 2K at 4:25/km.',
-        sport: SportType.run,
-        runType: RunType.workout,
-        daysAgo: 24,
-        hour: 5,
-        minute: 55,
-        location: 'Senayan, Jakarta',
-        distM: 9980,
-        durationSec: 3040,
-        points: _buildLoop(centerLat: -6.2186, centerLng: 106.8020, radiusLat: 0.0038, radiusLng: 0.0044, pointsCount: 60, totalDurationSec: 3040, baseEle: 15, eleAmp: 3.5, baseHr: 150, baseCad: 174, loops: 2, phase: 0.4),
-        avgHr: 156,
-        maxHr: 180,
-        cadence: 175,
-        perceived: 7,
-        gearId: 'gear_superblast',
-        kudos: 28,
-        matchedSegs: ['seg_gbk_1k'],
-        clubId: 'club_gbk',
-      ),
-      // 12 — Own Sanur Sunrise (29 days ago)
-      make(
-        id: 'act_12',
-        athleteId: 'me',
-        athleteName: 'Alex Pratama',
-        initials: 'AP',
-        colorHex: 0xFFC8FF00,
-        isOwn: true,
-        title: 'Sanur Beach Sunrise 15K',
-        desc: 'Golden hour run straight beside the waves. Absolute bliss.',
-        sport: SportType.run,
-        runType: RunType.longRun,
-        daysAgo: 29,
-        hour: 5,
-        minute: 50,
-        location: 'Bali, Indonesia',
-        distM: 15080,
-        durationSec: 4590,
-        points: _buildOutAndBack(startLat: -8.6978, startLng: 115.2625, endLat: -8.6590, endLng: 115.2640, pointsCount: 62, totalDurationSec: 4590, baseEle: 4, climbM: 3, baseHr: 145, baseCad: 174, curveOffset: 0.0005),
-        avgHr: 151,
-        maxHr: 168,
-        cadence: 174,
-        perceived: 6,
-        gearId: 'gear_superblast',
-        kudos: 73,
-        clubId: 'club_sudirman',
-      ),
-      // 13 — Friend run (2 days ago)
-      make(
-        id: 'act_13',
         athleteId: 'nadia',
         athleteName: 'Nadia Putri',
         initials: 'NP',
-        colorHex: 0xFFA78BFA,
+        colorHex: 0xFF6E56CF,
         isOwn: false,
         title: 'Evening 5K Tempo @ GBK',
         desc: 'First sub-24 5K of the season!',
@@ -1094,9 +1076,7 @@ class SeedData {
         hour: 18,
         minute: 20,
         location: 'Senayan, Jakarta',
-        distM: 5040,
-        durationSec: 1428,
-        points: _buildLoop(centerLat: -6.2186, centerLng: 106.8020, radiusLat: 0.0036, radiusLng: 0.0040, pointsCount: 42, totalDurationSec: 1428, baseEle: 15, eleAmp: 2, baseHr: 174, baseCad: 182),
+        points: _traceWaypoints(_repeatLoop(_gbkRing, 5), stepsPerSegment: 2, targetPaceSecPerKm: 282, baseEle: 15, eleAmp: 2, baseHr: 174, baseCad: 183),
         avgHr: 176,
         maxHr: 189,
         cadence: 183,
@@ -1104,25 +1084,46 @@ class SeedData {
         prs: 2,
         clubId: 'club_gbk',
       ),
-      // 14 — Own commute run (35 days ago)
       make(
-        id: 'act_14',
+        id: 'act_12',
         athleteId: 'me',
         athleteName: 'Alex Pratama',
         initials: 'AP',
-        colorHex: 0xFFC8FF00,
+        colorHex: 0xFF20242A,
+        isOwn: true,
+        title: 'Sanur Beach Sunrise Cruise',
+        desc: 'Golden hour run straight along Pantai Sanur boardwalk.',
+        sport: SportType.run,
+        runType: RunType.longRun,
+        daysAgo: 29,
+        hour: 5,
+        minute: 50,
+        location: 'Bali, Indonesia',
+        points: _traceWaypoints(_outAndBack(_sanurCoast), stepsPerSegment: 3, targetPaceSecPerKm: 304, baseEle: 4, eleAmp: 2, baseHr: 145, baseCad: 174),
+        avgHr: 151,
+        maxHr: 168,
+        cadence: 174,
+        perceived: 6,
+        gearId: 'gear_superblast',
+        kudos: 73,
+        clubId: 'club_sudirman',
+      ),
+      make(
+        id: 'act_13',
+        athleteId: 'me',
+        athleteName: 'Alex Pratama',
+        initials: 'AP',
+        colorHex: 0xFF20242A,
         isOwn: true,
         title: 'Morning Run Commute',
-        desc: 'Beat the Jakarta traffic on foot.',
+        desc: 'Beat the Jakarta traffic from Senayan to Semanggi.',
         sport: SportType.run,
         runType: RunType.commute,
         daysAgo: 35,
         hour: 7,
         minute: 10,
         location: 'Kuningan, Jakarta',
-        distM: 7100,
-        durationSec: 2295,
-        points: _buildOutAndBack(startLat: -6.2248, startLng: 106.8045, endLat: -6.2165, endLng: 106.8152, pointsCount: 46, totalDurationSec: 2295, baseEle: 14, climbM: 18, baseHr: 140, baseCad: 170),
+        points: _traceWaypoints(_outAndBack(_sudirmanToHi.sublist(0, 9)), stepsPerSegment: 3, targetPaceSecPerKm: 320, baseEle: 13, eleAmp: 8, baseHr: 140, baseCad: 171),
         avgHr: 144,
         maxHr: 162,
         cadence: 171,
@@ -1141,7 +1142,7 @@ class SeedData {
       AppNotification(
         id: 'n1',
         type: NotificationType.kom,
-        title: 'You hold the Crown! 👑',
+        title: 'You hold the Crown!',
         body: 'You kept #1 KOM on Sudirman Straightaway 2K (7:52).',
         createdAt: now.subtract(const Duration(minutes: 42)),
         relatedActivityId: 'act_01',
@@ -1150,7 +1151,7 @@ class SeedData {
         id: 'n2',
         type: NotificationType.kudos,
         title: 'Raka Wijaya gave you Kudos',
-        body: 'On "GBK Threshold Intervals ⚡" (42 total kudos)',
+        body: 'On "GBK Threshold Intervals" (42 total kudos)',
         createdAt: now.subtract(const Duration(hours: 2)),
         relatedActivityId: 'act_01',
       ),
@@ -1165,7 +1166,7 @@ class SeedData {
       AppNotification(
         id: 'n4',
         type: NotificationType.pr,
-        title: '2 New Personal Records 🏅',
+        title: '2 New Personal Records',
         body: 'Nice work hitting fresh bests on your GBK interval session.',
         createdAt: now.subtract(const Duration(hours: 3)),
         isRead: true,
@@ -1174,8 +1175,8 @@ class SeedData {
       AppNotification(
         id: 'n5',
         type: NotificationType.challenge,
-        title: 'Challenge Progress: 86%',
-        body: 'Only a few km left to earn the Volt 100K Shield trophy!',
+        title: 'Challenge Progress',
+        body: 'Check your progress in the Volt 100K Distance Challenge!',
         createdAt: now.subtract(const Duration(days: 1)),
         isRead: true,
       ),
@@ -1183,7 +1184,7 @@ class SeedData {
         id: 'n6',
         type: NotificationType.club,
         title: 'GBK Dawn Pacers Event',
-        body: 'Thursday Track Threshold starts tomorrow at 5:30 AM.',
+        body: 'Thu Track starts at 5:30 AM.',
         createdAt: now.subtract(const Duration(days: 2)),
         isRead: true,
       ),

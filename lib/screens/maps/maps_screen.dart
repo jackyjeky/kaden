@@ -1,6 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_map/flutter_map.dart';
-import 'package:latlong2/latlong.dart';
+import 'package:latlong2/latlong.dart' hide Path;
 import '../../models/activity.dart';
 import '../../models/route_model.dart';
 import '../../services/formatters.dart';
@@ -25,7 +25,7 @@ class _MapsScreenState extends State<MapsScreen> {
   bool _showPersonalHeatmap = true;
   bool _showSegments = true;
   SportType? _sportFilter;
-  int _sheetTab = 0; // 0: Routes, 1: Segments, 2: Saved
+  int _sheetTab = 0;
   String _search = '';
 
   void _openLayersSheet() {
@@ -42,7 +42,7 @@ class _MapsScreenState extends State<MapsScreen> {
               children: [
                 Center(
                   child: Container(
-                    width: 38,
+                    width: 36,
                     height: 4,
                     decoration: BoxDecoration(
                       color: p.border,
@@ -56,9 +56,9 @@ class _MapsScreenState extends State<MapsScreen> {
                 const SizedBox(height: 12),
                 Row(
                   children: [
-                    _styleOption('Dark', MapTileStyle.dark, setModalState),
+                    _styleOption('Standard', MapTileStyle.light, setModalState),
                     const SizedBox(width: 8),
-                    _styleOption('Light', MapTileStyle.light, setModalState),
+                    _styleOption('Dark', MapTileStyle.dark, setModalState),
                     const SizedBox(width: 8),
                     _styleOption('Topo', MapTileStyle.topo, setModalState),
                   ],
@@ -66,10 +66,10 @@ class _MapsScreenState extends State<MapsScreen> {
                 const SizedBox(height: 12),
                 SwitchListTile(
                   contentPadding: EdgeInsets.zero,
-                  title: const Text('Global Heatmap (Pro)'),
+                  title: const Text('Global Heatmap', style: TextStyle(fontWeight: FontWeight.w600)),
                   subtitle: const Text('Popular running & cycling corridors'),
                   value: _showGlobalHeatmap,
-                  activeThumbColor: AppColors.cyan,
+                  activeThumbColor: p.accent,
                   onChanged: (v) {
                     setModalState(() => _showGlobalHeatmap = v);
                     setState(() => _showGlobalHeatmap = v);
@@ -77,10 +77,10 @@ class _MapsScreenState extends State<MapsScreen> {
                 ),
                 SwitchListTile(
                   contentPadding: EdgeInsets.zero,
-                  title: const Text('Personal Heatmap (Pro)'),
+                  title: const Text('Personal Heatmap', style: TextStyle(fontWeight: FontWeight.w600)),
                   subtitle: const Text('All your recorded VoltRun tracks'),
                   value: _showPersonalHeatmap,
-                  activeThumbColor: AppColors.volt,
+                  activeThumbColor: p.accent,
                   onChanged: (v) {
                     setModalState(() => _showPersonalHeatmap = v);
                     setState(() => _showPersonalHeatmap = v);
@@ -88,7 +88,7 @@ class _MapsScreenState extends State<MapsScreen> {
                 ),
                 SwitchListTile(
                   contentPadding: EdgeInsets.zero,
-                  title: const Text('Segments Overlay'),
+                  title: const Text('Segments Overlay', style: TextStyle(fontWeight: FontWeight.w600)),
                   subtitle: const Text('Show gold KOM/PR segment lines'),
                   value: _showSegments,
                   activeThumbColor: AppColors.gold,
@@ -119,19 +119,19 @@ class _MapsScreenState extends State<MapsScreen> {
           setModalState(() => _tileStyle = style);
           setState(() => _tileStyle = style);
         },
-        borderRadius: BorderRadius.circular(12),
+        borderRadius: BorderRadius.circular(10),
         child: Container(
-          padding: const EdgeInsets.symmetric(vertical: 12),
+          padding: const EdgeInsets.symmetric(vertical: 11),
           alignment: Alignment.center,
           decoration: BoxDecoration(
             color: active ? p.accentFill : p.elevated,
-            borderRadius: BorderRadius.circular(12),
+            borderRadius: BorderRadius.circular(10),
             border: Border.all(color: active ? p.accentFill : p.border),
           ),
           child: Text(
             label,
             style: TextStyle(
-              fontWeight: FontWeight.w800,
+              fontWeight: FontWeight.w700,
               color: active ? p.onAccentFill : p.textSecondary,
             ),
           ),
@@ -180,7 +180,7 @@ class _MapsScreenState extends State<MapsScreen> {
               showStartEndPins: false,
               height: MediaQuery.sizeOf(context).height,
               initialCenterOverride: const LatLng(-6.2186, 106.8050),
-              initialZoomOverride: 13.0,
+              initialZoomOverride: 13.5,
               heatmapLines: _showGlobalHeatmap
                   ? state.activities.map((a) => a.routePoints).toList()
                   : const [],
@@ -193,34 +193,34 @@ class _MapsScreenState extends State<MapsScreen> {
             ),
           ),
 
-          // Top search + sport filter bar
+          // Clean floating Strava search pill & sport chips
           SafeArea(
             child: Column(
               children: [
                 Padding(
-                  padding: const EdgeInsets.fromLTRB(12, 10, 12, 8),
-                  child: Container(
-                    decoration: BoxDecoration(
-                      color: p.card.withValues(alpha: 0.94),
-                      borderRadius: BorderRadius.circular(14),
-                      border: Border.all(color: p.border),
-                    ),
+                  padding: const EdgeInsets.fromLTRB(14, 10, 14, 8),
+                  child: Material(
+                    color: p.card,
+                    elevation: 2,
+                    shadowColor: Colors.black.withValues(alpha: 0.14),
+                    borderRadius: BorderRadius.circular(999),
                     child: TextField(
                       onChanged: (v) => setState(() => _search = v),
                       decoration: const InputDecoration(
-                        hintText: 'Search routes or segments...',
+                        hintText: 'Search location or routes',
                         prefixIcon: Icon(Icons.search_rounded),
                         border: InputBorder.none,
                         enabledBorder: InputBorder.none,
                         focusedBorder: InputBorder.none,
                         filled: false,
+                        contentPadding: EdgeInsets.symmetric(vertical: 12),
                       ),
                     ),
                   ),
                 ),
                 SingleChildScrollView(
                   scrollDirection: Axis.horizontal,
-                  padding: const EdgeInsets.symmetric(horizontal: 12),
+                  padding: const EdgeInsets.symmetric(horizontal: 14),
                   child: Row(
                     children: [
                       _sportChip('All', null, p),
@@ -234,23 +234,23 @@ class _MapsScreenState extends State<MapsScreen> {
             ),
           ),
 
-          // Floating Map Controls
+          // Floating Strava circular map buttons
           Positioned(
-            right: 12,
-            top: 150,
+            right: 14,
+            top: 152,
             child: Column(
               children: [
-                _fabBtn(Icons.layers_rounded, 'Layers', _openLayersSheet, p),
-                const SizedBox(height: 8),
-                _fabBtn(
+                _floatCircle(Icons.layers_outlined, 'Layers', _openLayersSheet, p),
+                const SizedBox(height: 10),
+                _floatCircle(
                   Icons.my_location_rounded,
                   'Center',
-                  () => _mapCtrl.move(const LatLng(-6.2186, 106.8050), 13.5),
+                  () => _mapCtrl.move(const LatLng(-6.2186, 106.8050), 14.0),
                   p,
                 ),
-                const SizedBox(height: 8),
-                _fabBtn(
-                  Icons.add_road_rounded,
+                const SizedBox(height: 10),
+                _floatCircle(
+                  Icons.add_rounded,
                   'Build Route',
                   () => Navigator.push(
                     context,
@@ -265,24 +265,30 @@ class _MapsScreenState extends State<MapsScreen> {
             ),
           ),
 
-          // Draggable Bottom Sheet (Routes / Segments / Saved)
+          // Flat Strava draggable bottom sheet
           DraggableScrollableSheet(
-            initialChildSize: 0.38,
+            initialChildSize: 0.36,
             minChildSize: 0.16,
             maxChildSize: 0.85,
             builder: (_, scrollCtrl) => Container(
               decoration: BoxDecoration(
                 color: p.card,
                 borderRadius: const BorderRadius.vertical(top: Radius.circular(22)),
-                border: Border(top: BorderSide(color: p.border)),
+                boxShadow: [
+                  BoxShadow(
+                    color: Colors.black.withValues(alpha: p.isDark ? 0.5 : 0.12),
+                    blurRadius: 16,
+                    offset: const Offset(0, -3),
+                  ),
+                ],
               ),
               child: ListView(
                 controller: scrollCtrl,
-                padding: const EdgeInsets.fromLTRB(16, 10, 16, 24),
+                padding: const EdgeInsets.fromLTRB(0, 10, 0, 24),
                 children: [
                   Center(
                     child: Container(
-                      width: 40,
+                      width: 36,
                       height: 4,
                       decoration: BoxDecoration(
                         color: p.border,
@@ -290,17 +296,18 @@ class _MapsScreenState extends State<MapsScreen> {
                       ),
                     ),
                   ),
-                  const SizedBox(height: 12),
-                  Row(
-                    children: [
-                      _tabBtn('Routes', 0, p),
-                      const SizedBox(width: 8),
-                      _tabBtn('Segments', 1, p),
-                      const SizedBox(width: 8),
-                      _tabBtn('Saved', 2, p),
-                    ],
+                  const SizedBox(height: 10),
+                  Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 16),
+                    child: Row(
+                      children: [
+                        _tabBtn('Routes', 0, p),
+                        _tabBtn('Segments', 1, p),
+                        _tabBtn('Saved', 2, p),
+                      ],
+                    ),
                   ),
-                  const SizedBox(height: 12),
+                  Divider(height: 1, color: p.border),
                   if (_sheetTab == 0)
                     for (final r in routes) _routeTile(r, state, p),
                   if (_sheetTab == 1)
@@ -330,25 +337,26 @@ class _MapsScreenState extends State<MapsScreen> {
 
   Widget _routeTile(SavedRoute r, VoltRunState state, VoltPalette p) {
     return Container(
-      margin: const EdgeInsets.only(bottom: 10),
-      padding: const EdgeInsets.all(12),
+      padding: const EdgeInsets.fromLTRB(16, 12, 12, 12),
       decoration: BoxDecoration(
-        color: p.elevated,
-        borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: p.border),
+        color: p.card,
+        border: Border(bottom: BorderSide(color: p.border, width: 0.75)),
       ),
       child: Row(
         children: [
           Container(
-            width: 58,
-            height: 58,
+            width: 56,
+            height: 56,
             decoration: BoxDecoration(
-              color: const Color(0xFF0E1217),
-              borderRadius: BorderRadius.circular(10),
-              border: Border.all(color: p.border),
+              color: p.elevated,
+              borderRadius: BorderRadius.circular(8),
             ),
             child: CustomPaint(
-              painter: MiniRoutePainter(points: r.points, strokeWidth: 2.6),
+              painter: MiniRoutePainter(
+                points: r.points,
+                color: p.accent,
+                strokeWidth: 2.4,
+              ),
             ),
           ),
           const SizedBox(width: 12),
@@ -356,16 +364,16 @@ class _MapsScreenState extends State<MapsScreen> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(r.name, style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 14)),
+                Text(r.name, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 14.5)),
                 const SizedBox(height: 2),
                 Text(
                   '${Formatters.distance(r.distanceM, state.units, decimals: 1)} · +${Formatters.elevation(r.elevationGainM, state.units)} · ${r.difficulty}',
                   style: TextStyle(fontSize: 12, color: p.textSecondary),
                 ),
-                const SizedBox(height: 4),
+                const SizedBox(height: 2),
                 Text(
-                  '${r.surfacePavedPct}% paved · Est ${Formatters.durationCompact(r.estimatedTimeSec)}',
-                  style: TextStyle(fontSize: 11, color: p.textTertiary),
+                  'Est ${Formatters.durationCompact(r.estimatedTimeSec)} · ${r.surfacePavedPct}% paved',
+                  style: TextStyle(fontSize: 11.5, color: p.textTertiary),
                 ),
               ],
             ),
@@ -375,8 +383,8 @@ class _MapsScreenState extends State<MapsScreen> {
               IconButton(
                 visualDensity: VisualDensity.compact,
                 icon: Icon(
-                  r.isStarred ? Icons.star_rounded : Icons.star_outline_rounded,
-                  color: r.isStarred ? AppColors.gold : p.textTertiary,
+                  r.isStarred ? Icons.bookmark_rounded : Icons.bookmark_border_rounded,
+                  color: r.isStarred ? p.accent : p.textTertiary,
                 ),
                 onPressed: () => state.toggleRouteStar(r.id),
               ),
@@ -384,17 +392,17 @@ class _MapsScreenState extends State<MapsScreen> {
                 onTap: () => widget.onStartRouteRun(r),
                 borderRadius: BorderRadius.circular(999),
                 child: Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                  padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
                   decoration: BoxDecoration(
-                    color: AppColors.volt,
+                    color: p.accentFill,
                     borderRadius: BorderRadius.circular(999),
                   ),
-                  child: const Text(
-                    'Run',
+                  child: Text(
+                    'Use',
                     style: TextStyle(
-                      color: AppColors.darkScaffold,
-                      fontSize: 11,
-                      fontWeight: FontWeight.w900,
+                      color: p.onAccentFill,
+                      fontSize: 11.5,
+                      fontWeight: FontWeight.w700,
                     ),
                   ),
                 ),
@@ -409,37 +417,27 @@ class _MapsScreenState extends State<MapsScreen> {
   Widget _segmentTile(String segId, VoltRunState state, VoltPalette p) {
     final s = state.getSegmentById(segId);
     if (s == null) return const SizedBox.shrink();
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 10),
-      child: Material(
-        color: p.elevated,
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(14),
-          side: BorderSide(color: p.border),
+    return Material(
+      color: p.card,
+      child: Container(
+        decoration: BoxDecoration(
+          border: Border(bottom: BorderSide(color: p.border, width: 0.75)),
         ),
-        clipBehavior: Clip.antiAlias,
         child: ListTile(
-        leading: Container(
-          width: 40,
-          height: 40,
-          decoration: BoxDecoration(
-            color: AppColors.gold.withValues(alpha: 0.16),
-            borderRadius: BorderRadius.circular(10),
+          contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
+          leading: const Icon(Icons.flag_outlined, color: AppColors.gold, size: 22),
+          title: Text(s.name, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 14.5)),
+          subtitle: Text(
+            '${Formatters.distance(s.distanceM, state.units, decimals: 1)} · ${s.avgGradePct}% · KOM ${Formatters.duration(s.komTimeSec)}',
+            style: TextStyle(fontSize: 12, color: p.textSecondary),
           ),
-          child: const Icon(Icons.flag_rounded, color: AppColors.gold),
-        ),
-        title: Text(s.name, style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 14)),
-        subtitle: Text(
-          '${Formatters.distance(s.distanceM, state.units, decimals: 1)} · ${s.avgGradePct}% · KOM ${Formatters.duration(s.komTimeSec)}',
-          style: TextStyle(fontSize: 12, color: p.textSecondary),
-        ),
-        trailing: IconButton(
-          icon: Icon(
-            s.isStarred ? Icons.star_rounded : Icons.star_outline_rounded,
-            color: s.isStarred ? AppColors.gold : p.textTertiary,
+          trailing: IconButton(
+            icon: Icon(
+              s.isStarred ? Icons.star_rounded : Icons.star_outline_rounded,
+              color: s.isStarred ? AppColors.gold : p.textTertiary,
+            ),
+            onPressed: () => state.toggleSegmentStar(s.id),
           ),
-          onPressed: () => state.toggleSegmentStar(s.id),
-        ),
           onTap: () => Navigator.push(
             context,
             MaterialPageRoute<void>(
@@ -455,34 +453,58 @@ class _MapsScreenState extends State<MapsScreen> {
     final active = _sportFilter == type;
     return Padding(
       padding: const EdgeInsets.only(right: 6),
-      child: ChoiceChip(
-        label: Text(label),
-        selected: active,
-        selectedColor: AppColors.volt,
-        labelStyle: TextStyle(
-          fontSize: 12,
-          fontWeight: FontWeight.w800,
-          color: active ? AppColors.darkScaffold : p.textPrimary,
+      child: Material(
+        color: active ? p.accentFill : p.card,
+        elevation: 1.5,
+        shadowColor: Colors.black.withValues(alpha: 0.12),
+        borderRadius: BorderRadius.circular(999),
+        child: InkWell(
+          borderRadius: BorderRadius.circular(999),
+          onTap: () => setState(() => _sportFilter = type),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 7),
+            child: Text(
+              label,
+              style: TextStyle(
+                fontSize: 12.5,
+                fontWeight: FontWeight.w700,
+                color: active ? p.onAccentFill : p.textPrimary,
+              ),
+            ),
+          ),
         ),
-        onSelected: (_) => setState(() => _sportFilter = type),
       ),
     );
   }
 
-  Widget _fabBtn(
+  Widget _floatCircle(
     IconData icon,
     String tooltip,
     VoidCallback onTap,
     VoltPalette p, {
     bool accent = false,
   }) {
-    return FloatingActionButton.small(
-      heroTag: 'maps_$tooltip',
-      tooltip: tooltip,
-      backgroundColor: accent ? AppColors.volt : p.card,
-      foregroundColor: accent ? AppColors.darkScaffold : p.textPrimary,
-      onPressed: onTap,
-      child: Icon(icon),
+    return Material(
+      color: accent ? p.accentFill : p.card,
+      elevation: 2.5,
+      shadowColor: Colors.black.withValues(alpha: 0.16),
+      shape: const CircleBorder(),
+      child: InkWell(
+        customBorder: const CircleBorder(),
+        onTap: onTap,
+        child: Tooltip(
+          message: tooltip,
+          child: SizedBox(
+            width: 42,
+            height: 42,
+            child: Icon(
+              icon,
+              color: accent ? p.onAccentFill : p.textPrimary,
+              size: 22,
+            ),
+          ),
+        ),
+      ),
     );
   }
 
@@ -491,21 +513,23 @@ class _MapsScreenState extends State<MapsScreen> {
     return Expanded(
       child: InkWell(
         onTap: () => setState(() => _sheetTab = idx),
-        borderRadius: BorderRadius.circular(999),
         child: Container(
-          padding: const EdgeInsets.symmetric(vertical: 8),
+          padding: const EdgeInsets.symmetric(vertical: 10),
           alignment: Alignment.center,
           decoration: BoxDecoration(
-            color: active ? p.accentFill : p.elevated,
-            borderRadius: BorderRadius.circular(999),
-            border: Border.all(color: active ? p.accentFill : p.border),
+            border: Border(
+              bottom: BorderSide(
+                color: active ? p.accent : Colors.transparent,
+                width: 2.2,
+              ),
+            ),
           ),
           child: Text(
             label,
             style: TextStyle(
-              fontSize: 12.5,
-              fontWeight: FontWeight.w800,
-              color: active ? p.onAccentFill : p.textSecondary,
+              fontSize: 13.5,
+              fontWeight: active ? FontWeight.w800 : FontWeight.w600,
+              color: active ? p.textPrimary : p.textSecondary,
             ),
           ),
         ),
