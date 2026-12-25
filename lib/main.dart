@@ -1,42 +1,28 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
-import 'screens/splash_screen.dart';
-import 'state/app_state.dart';
-import 'theme/app_theme.dart';
+import 'app.dart';
+import 'core/database/kaden_database.dart';
+import 'core/providers/kaden_providers.dart';
+import 'core/services/foreground_tracker.dart';
 
-void main() async {
+Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
-  final state = VoltRunState();
-  await state.init();
-  runApp(VoltRunApp(state: state));
-}
+  ForegroundTrackerService.initializeIfSupported();
 
-class VoltRunApp extends StatelessWidget {
-  final VoltRunState state;
-  final Widget? homeOverride;
+  final repo = createPlatformRepository();
+  await repo.init();
 
-  const VoltRunApp({
-    super.key,
-    required this.state,
-    this.homeOverride,
-  });
+  final container = ProviderContainer(
+    overrides: [
+      repositoryProvider.overrideWithValue(repo),
+    ],
+  );
+  await KadenDataActions.hydrateAll(container);
 
-  @override
-  Widget build(BuildContext context) {
-    return VoltRunScope(
-      state: state,
-      child: ListenableBuilder(
-        listenable: state,
-        builder: (context, _) {
-          return MaterialApp(
-            title: 'VoltRun',
-            debugShowCheckedModeBanner: false,
-            theme: AppTheme.lightTheme,
-            darkTheme: AppTheme.darkTheme,
-            themeMode: state.flutterThemeMode,
-            home: homeOverride ?? const SplashScreen(),
-          );
-        },
-      ),
-    );
-  }
+  runApp(
+    UncontrolledProviderScope(
+      container: container,
+      child: const KadenApp(),
+    ),
+  );
 }

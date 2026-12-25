@@ -1,7 +1,7 @@
-name: voltrun
-description: "VoltRun — Pro Running & Endurance Tracker (Flutter Mobile App)."
+name: kaden
+description: "Kaden — 100% free, open-source, offline-first running tracker with unlocked Pro analytics."
 publish_to: 'none'
-version: 1.1.0+2
+version: 1.0.0+1
 
 environment:
   sdk: ^3.14.0
@@ -11,24 +11,35 @@ dependencies:
     sdk: flutter
   material_ui: ^1.1.0
   cupertino_icons: ^1.0.8
-  flutter_map: ^8.4.0
-  latlong2: ^0.10.1
+  flutter_riverpod: ^3.5.0
   sqflite: ^2.4.8
   path: ^1.9.1
   path_provider: ^2.1.7
   shared_preferences: ^2.5.6
+  flutter_map: ^8.4.0
+  latlong2: ^0.10.1
   geolocator: ^14.2.0
-  file_picker: ^13.6.3
+  flutter_foreground_task: ^11.0.3
+  fl_chart: ^1.3.2
   xml: ^7.2.0
+  file_picker: ^13.6.3
   share_plus: ^13.3.1
+  flutter_tts: ^4.2.5
   intl: ^0.20.3
 
 dev_dependencies:
   flutter_test:
     sdk: flutter
   flutter_lints: ^6.0.0
+  flutter_launcher_icons: ^0.14.4
+  sqflite_common_ffi: ^2.4.8
+
+flutter_launcher_icons:
+  android: true
+  ios: true
+  image_path: "assets/icon/kaden_icon.png"
+  adaptive_icon_background: "#121214"
+  adaptive_icon_foreground: "assets/icon/kaden_icon.png"
 
 flutter:
   uses-material-design: true
-  assets:
-    - assets/branding/

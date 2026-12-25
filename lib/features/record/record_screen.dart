@@ -1,0 +1,865 @@
+import 'package:flutter_map/flutter_map.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:latlong2/latlong.dart' hide Path;
+import 'package:material_ui/material_ui.dart';
+import '../../core/models/activity.dart';
+import '../../core/providers/kaden_providers.dart';
+import '../../core/services/formatters.dart';
+import '../../core/theme/kaden_colors.dart';
+import '../../core/theme/kaden_theme.dart';
+import '../../core/theme/kaden_typography.dart';
+import '../../core/widgets/kaden_map_view.dart';
+import '../../core/widgets/stat_block.dart';
+import '../activity_detail/activity_detail_screen.dart';
+import 'record_controller.dart';
+
+class RecordScreen extends ConsumerStatefulWidget {
+  const RecordScreen({super.key});
+
+  @override
+  ConsumerState<RecordScreen> createState() => _RecordScreenState();
+}
+
+class _RecordScreenState extends ConsumerState<RecordScreen>
+    with SingleTickerProviderStateMixin {
+  final MapController _mapController = MapController();
+  late final AnimationController _holdCtrl;
+
+  @override
+  void initState() {
+    super.initState();
+    _holdCtrl = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 900),
+    )..addStatusListener((status) {
+        if (status == AnimationStatus.completed) {
+          _holdCtrl.reset();
+          _openSaveSheet();
+        }
+      });
+  }
+
+  @override
+  void dispose() {
+    _holdCtrl.dispose();
+    super.dispose();
+  }
+
+  Future<void> _openSaveSheet() async {
+    final rec = ref.read(recordControllerProvider);
+    if (rec.phase == RecordingPhase.recording) {
+      ref.read(recordControllerProvider.notifier).pause();
+    }
+    final result = await showModalBottomSheet<String?>(
+      context: context,
+      isScrollControlled: true,
+      builder: (_) => const _SaveRunSheet(),
+    );
+    if (!mounted) return;
+    if (result == 'discard') {
+      await ref.read(recordControllerProvider.notifier).finishAndReset();
+      return;
+    }
+    if (result != null && result.isNotEmpty) {
+      await ref.read(recordControllerProvider.notifier).finishAndReset();
+      if (!mounted) return;
+      ref.read(selectedTabProvider.notifier).select(0);
+      Navigator.of(context).push(
+        MaterialPageRoute<void>(
+          builder: (_) => ActivityDetailScreen(activityId: result),
+        ),
+      );
+    }
+  }
+
+  void _recenter(RecordState state) {
+    final breadcrumb = ref.read(activeBreadcrumbRouteProvider);
+    if (state.points.isNotEmpty) {
+      final last = state.points.last;
+      _mapController.move(LatLng(last.lat, last.lng), 16.0);
+    } else if (breadcrumb != null && breadcrumb.points.isNotEmpty) {
+      final first = breadcrumb.points.first;
+      _mapController.move(LatLng(first.lat, first.lng), 14.8);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final p = KadenPalette.of(context);
+    final rec = ref.watch(recordControllerProvider);
+    final ctrl = ref.read(recordControllerProvider.notifier);
+    final settings = ref.watch(settingsProvider);
+    final breadcrumb = ref.watch(activeBreadcrumbRouteProvider);
+
+    final gpsLabel = rec.indoorSim
+        ? 'Indoor Sim'
+        : rec.hasGpsLock
+            ? 'GPS ±${rec.gpsAccuracyM.round()}m'
+            : 'GPS Ready';
+
+    final gpsColor = rec.indoorSim
+        ? KadenColors.warning
+        : rec.hasGpsLock
+            ? KadenColors.success
+            : p.textSecondary;
+
+    final displayedPace = rec.phase == RecordingPhase.recording &&
+            rec.currentPaceSecPerKm > 0
+        ? rec.currentPaceSecPerKm
+        : rec.avgPaceSecPerKm;
+
+    return Scaffold(
+      body: Column(
+        children: [
+          // Top half: Live outdoor map
+          Expanded(
+            flex: 5,
+            child: Stack(
+              children: [
+                Positioned.fill(
+                  child: KadenMapView(
+                    mapController: _mapController,
+                    primaryRoute: rec.points,
+                    breadcrumbRoute: breadcrumb?.points ?? const [],
+                    livePosition: rec.points.isNotEmpty ? rec.points.last : null,
+                    showEndpoints: false,
+                    fitPadding: const EdgeInsets.all(28),
+                  ),
+                ),
+                SafeArea(
+                  bottom: false,
+                  child: Padding(
+                    padding: const EdgeInsets.fromLTRB(12, 10, 12, 0),
+                    child: Row(
+                      children: [
+                        Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 11,
+                            vertical: 6,
+                          ),
+                          decoration: BoxDecoration(
+                            color: p.surface.withValues(alpha: 0.94),
+                            borderRadius: BorderRadius.circular(999),
+                            border: Border.all(color: p.border, width: 1),
+                          ),
+                          child: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Container(
+                                width: 8,
+                                height: 8,
+                                decoration: BoxDecoration(
+                                  color: gpsColor,
+                                  shape: BoxShape.circle,
+                                ),
+                              ),
+                              const SizedBox(width: 6),
+                              Text(
+                                gpsLabel,
+                                style: KadenTypography.tabular(
+                                  TextStyle(
+                                    fontSize: 12,
+                                    fontWeight: FontWeight.w700,
+                                    color: p.textPrimary,
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                        if (rec.autoPausedNow) ...[
+                          const SizedBox(width: 8),
+                          Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 10,
+                              vertical: 6,
+                            ),
+                            decoration: BoxDecoration(
+                              color: KadenColors.warning,
+                              borderRadius: BorderRadius.circular(999),
+                            ),
+                            child: const Text(
+                              'AUTO-PAUSED',
+                              style: TextStyle(
+                                fontSize: 10,
+                                fontWeight: FontWeight.w800,
+                                letterSpacing: 0.6,
+                                color: Colors.black,
+                              ),
+                            ),
+                          ),
+                        ],
+                        const Spacer(),
+                        Material(
+                          color: p.surface.withValues(alpha: 0.94),
+                          shape: CircleBorder(
+                            side: BorderSide(color: p.border, width: 1),
+                          ),
+                          child: InkWell(
+                            customBorder: const CircleBorder(),
+                            onTap: () => _recenter(rec),
+                            child: SizedBox(
+                              width: 38,
+                              height: 38,
+                              child: Icon(
+                                Icons.my_location_rounded,
+                                size: 18,
+                                color: p.textPrimary,
+                              ),
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+                if (breadcrumb != null)
+                  Positioned(
+                    left: 12,
+                    bottom: 10,
+                    right: 12,
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 12,
+                        vertical: 7,
+                      ),
+                      decoration: BoxDecoration(
+                        color: p.surface.withValues(alpha: 0.95),
+                        borderRadius: BorderRadius.circular(10),
+                        border: Border.all(
+                          color: KadenColors.routeGuide,
+                          width: 1,
+                        ),
+                      ),
+                      child: Row(
+                        children: [
+                          const Icon(
+                            Icons.alt_route_rounded,
+                            color: KadenColors.routeGuide,
+                            size: 16,
+                          ),
+                          const SizedBox(width: 6),
+                          Expanded(
+                            child: Text(
+                              'Guide: ${breadcrumb.name}',
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: TextStyle(
+                                fontSize: 12,
+                                fontWeight: FontWeight.w700,
+                                color: p.textPrimary,
+                              ),
+                            ),
+                          ),
+                          InkWell(
+                            onTap: () => ref
+                                .read(activeBreadcrumbRouteProvider.notifier)
+                                .select(null),
+                            child: Icon(
+                              Icons.close_rounded,
+                              size: 16,
+                              color: p.textSecondary,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+              ],
+            ),
+          ),
+          // Bottom half: High-contrast outdoor cockpit
+          Expanded(
+            flex: 6,
+            child: Container(
+              width: double.infinity,
+              decoration: BoxDecoration(
+                color: p.surface,
+                border: Border(top: BorderSide(color: p.border, width: 1)),
+              ),
+              child: LayoutBuilder(
+                builder: (context, constraints) {
+                  return SingleChildScrollView(
+                    padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
+                    child: ConstrainedBox(
+                      constraints: BoxConstraints(
+                        minHeight: (constraints.maxHeight - 24).clamp(0, 9999),
+                      ),
+                      child: Column(
+                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                        children: [
+                          if (rec.errorMessage != null)
+                            Container(
+                              width: double.infinity,
+                              margin: const EdgeInsets.only(bottom: 8),
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 10,
+                                vertical: 6,
+                              ),
+                              decoration: BoxDecoration(
+                                color: p.accentSoft,
+                                borderRadius: BorderRadius.circular(8),
+                                border: Border.all(
+                                  color: KadenColors.primaryOrange,
+                                ),
+                              ),
+                              child: Row(
+                                children: [
+                                  const Icon(
+                                    Icons.warning_amber_rounded,
+                                    size: 16,
+                                    color: KadenColors.primaryOrange,
+                                  ),
+                                  const SizedBox(width: 6),
+                                  Expanded(
+                                    child: Text(
+                                      rec.errorMessage!,
+                                      maxLines: 2,
+                                      overflow: TextOverflow.ellipsis,
+                                      style: TextStyle(
+                                        fontSize: 11,
+                                        fontWeight: FontWeight.w600,
+                                        color: p.textPrimary,
+                                      ),
+                                    ),
+                                  ),
+                                  IconButton(
+                                    padding: EdgeInsets.zero,
+                                    constraints: const BoxConstraints(),
+                                    icon: Icon(
+                                      Icons.close,
+                                      size: 16,
+                                      color: p.textSecondary,
+                                    ),
+                                    onPressed: ctrl.clearError,
+                                  ),
+                                ],
+                              ),
+                            ),
+                          // Hero moving time
+                          StatBlock(
+                            value: KadenFormatters.duration(rec.movingTimeSec),
+                            label: 'Moving Time',
+                            size: StatBlockSize.hero,
+                            alignment: CrossAxisAlignment.center,
+                          ),
+                          const SizedBox(height: 10),
+                          // 3-column tabular metrics
+                          Row(
+                            children: [
+                              Expanded(
+                                child: StatBlock(
+                                  value: KadenFormatters.distanceValue(
+                                    rec.distanceM,
+                                    settings.unit,
+                                  ),
+                                  unit: settings.unit.shortLabel,
+                                  label: 'Distance',
+                                  size: StatBlockSize.card,
+                                  alignment: CrossAxisAlignment.center,
+                                ),
+                              ),
+                              Expanded(
+                                child: StatBlock(
+                                  value: KadenFormatters.pace(
+                                    displayedPace,
+                                    settings.unit,
+                                  ),
+                                  unit: '/${settings.unit.shortLabel}',
+                                  label: rec.phase == RecordingPhase.recording &&
+                                          rec.currentPaceSecPerKm > 0
+                                      ? 'Curr Pace'
+                                      : 'Avg Pace',
+                                  size: StatBlockSize.card,
+                                  alignment: CrossAxisAlignment.center,
+                                ),
+                              ),
+                              Expanded(
+                                child: StatBlock(
+                                  value: KadenFormatters.elevation(
+                                    rec.elevationGainM,
+                                    settings.unit,
+                                    signed: true,
+                                  ),
+                                  label: 'Elevation',
+                                  size: StatBlockSize.card,
+                                  alignment: CrossAxisAlignment.center,
+                                ),
+                              ),
+                            ],
+                          ),
+                          const SizedBox(height: 10),
+                          // Toggle pills row
+                          Wrap(
+                            spacing: 6,
+                            runSpacing: 6,
+                            alignment: WrapAlignment.center,
+                            children: [
+                              _togglePill(
+                                label: 'Auto-Pause',
+                                icon: Icons.pause_circle_outline_rounded,
+                                active: settings.autoPauseEnabled,
+                                onTap: () => ref
+                                    .read(settingsProvider.notifier)
+                                    .setAutoPause(!settings.autoPauseEnabled),
+                                p: p,
+                              ),
+                              _togglePill(
+                                label: 'Audio',
+                                icon: settings.audioCuesEnabled
+                                    ? Icons.volume_up_rounded
+                                    : Icons.volume_off_rounded,
+                                active: settings.audioCuesEnabled,
+                                onTap: () => ref
+                                    .read(settingsProvider.notifier)
+                                    .setAudioCues(!settings.audioCuesEnabled),
+                                p: p,
+                              ),
+                              _togglePill(
+                                label: 'Indoor Sim',
+                                icon: Icons.speed_rounded,
+                                active: rec.indoorSim,
+                                onTap: rec.isActive
+                                    ? null
+                                    : () => ctrl.setIndoorSim(!rec.indoorSim),
+                                p: p,
+                              ),
+                              if (rec.laps.isNotEmpty)
+                                Container(
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 9,
+                                    vertical: 5,
+                                  ),
+                                  decoration: BoxDecoration(
+                                    color: p.surfaceElevated,
+                                    borderRadius: BorderRadius.circular(999),
+                                    border: Border.all(color: p.border),
+                                  ),
+                                  child: Text(
+                                    'LAPS: ${rec.laps.length}',
+                                    style: KadenTypography.tabular(
+                                      TextStyle(
+                                        fontSize: 11,
+                                        fontWeight: FontWeight.w700,
+                                        color: p.textSecondary,
+                                      ),
+                                    ),
+                                  ),
+                                ),
+                            ],
+                          ),
+                          const SizedBox(height: 12),
+                          // Primary control bar
+                          if (!rec.isActive)
+                            _circleAction(
+                              key: const Key('record_start_button'),
+                              diameter: 74,
+                              color: KadenColors.primaryOrange,
+                              icon: Icons.play_arrow_rounded,
+                              iconSize: 36,
+                              label: 'START',
+                              onTap: ctrl.start,
+                            )
+                          else
+                            Row(
+                              mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+                              children: [
+                                _secondaryCircle(
+                                  key: const Key('record_lap_button'),
+                                  icon: Icons.flag_outlined,
+                                  label: 'LAP',
+                                  onTap: ctrl.recordLap,
+                                  p: p,
+                                ),
+                                _circleAction(
+                                  key: Key(
+                                    rec.phase == RecordingPhase.recording
+                                        ? 'record_pause_button'
+                                        : 'record_resume_button',
+                                  ),
+                                  diameter: 72,
+                                  color: KadenColors.primaryOrange,
+                                  icon: rec.phase == RecordingPhase.recording
+                                      ? Icons.pause_rounded
+                                      : Icons.play_arrow_rounded,
+                                  iconSize: 34,
+                                  label: rec.phase == RecordingPhase.recording
+                                      ? 'PAUSE'
+                                      : 'RESUME',
+                                  onTap: rec.phase == RecordingPhase.recording
+                                      ? ctrl.pause
+                                      : ctrl.resume,
+                                ),
+                                _holdToStopControl(p),
+                              ],
+                            ),
+                        ],
+                      ),
+                    ),
+                  );
+                },
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _togglePill({
+    required String label,
+    required IconData icon,
+    required bool active,
+    required VoidCallback? onTap,
+    required KadenPalette p,
+  }) {
+    return InkWell(
+      borderRadius: BorderRadius.circular(999),
+      onTap: onTap,
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+        decoration: BoxDecoration(
+          color: active ? p.accentSoft : p.surfaceElevated,
+          borderRadius: BorderRadius.circular(999),
+          border: Border.all(
+            color: active ? KadenColors.primaryOrange : p.border,
+            width: 1,
+          ),
+        ),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(
+              icon,
+              size: 14,
+              color: active ? KadenColors.primaryOrange : p.textSecondary,
+            ),
+            const SizedBox(width: 5),
+            Text(
+              label,
+              style: TextStyle(
+                fontSize: 11,
+                fontWeight: FontWeight.w700,
+                color: active ? KadenColors.primaryOrange : p.textSecondary,
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _circleAction({
+    required Key key,
+    required double diameter,
+    required Color color,
+    required IconData icon,
+    required double iconSize,
+    required String label,
+    required VoidCallback onTap,
+  }) {
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Material(
+          color: color,
+          shape: const CircleBorder(),
+          child: InkWell(
+            key: key,
+            customBorder: const CircleBorder(),
+            onTap: onTap,
+            child: SizedBox(
+              width: diameter,
+              height: diameter,
+              child: Icon(icon, color: Colors.white, size: iconSize),
+            ),
+          ),
+        ),
+        const SizedBox(height: 4),
+        Text(label, style: KadenTypography.statLabel()),
+      ],
+    );
+  }
+
+  Widget _secondaryCircle({
+    required Key key,
+    required IconData icon,
+    required String label,
+    required VoidCallback onTap,
+    required KadenPalette p,
+  }) {
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Material(
+          color: p.surfaceElevated,
+          shape: CircleBorder(side: BorderSide(color: p.border, width: 1)),
+          child: InkWell(
+            key: key,
+            customBorder: const CircleBorder(),
+            onTap: onTap,
+            child: SizedBox(
+              width: 56,
+              height: 56,
+              child: Icon(icon, color: p.textPrimary, size: 22),
+            ),
+          ),
+        ),
+        const SizedBox(height: 4),
+        Text(label, style: KadenTypography.statLabel(p.textSecondary)),
+      ],
+    );
+  }
+
+  Widget _holdToStopControl(KadenPalette p) {
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        GestureDetector(
+          key: const Key('hold_to_stop_button'),
+          behavior: HitTestBehavior.opaque,
+          onTapDown: (_) => _holdCtrl.forward(from: 0),
+          onTapUp: (_) {
+            if (_holdCtrl.isAnimating) {
+              _holdCtrl.reset();
+              ScaffoldMessenger.of(context).showSnackBar(
+                const SnackBar(
+                  content: Text('Hold Stop to finish and save your run.'),
+                  duration: Duration(milliseconds: 1100),
+                ),
+              );
+            }
+          },
+          onTapCancel: () => _holdCtrl.reset(),
+          child: AnimatedBuilder(
+            animation: _holdCtrl,
+            builder: (context, _) {
+              return SizedBox(
+                width: 60,
+                height: 60,
+                child: Stack(
+                  alignment: Alignment.center,
+                  children: [
+                    SizedBox(
+                      width: 60,
+                      height: 60,
+                      child: CircularProgressIndicator(
+                        value: _holdCtrl.value,
+                        strokeWidth: 3.5,
+                        backgroundColor: p.border,
+                        valueColor: const AlwaysStoppedAnimation<Color>(
+                          KadenColors.danger,
+                        ),
+                      ),
+                    ),
+                    Container(
+                      width: 50,
+                      height: 50,
+                      decoration: BoxDecoration(
+                        color: KadenColors.danger.withValues(alpha: 0.16),
+                        shape: BoxShape.circle,
+                        border: Border.all(
+                          color: KadenColors.danger,
+                          width: 1.5,
+                        ),
+                      ),
+                      child: const Icon(
+                        Icons.stop_rounded,
+                        color: KadenColors.danger,
+                        size: 26,
+                      ),
+                    ),
+                  ],
+                ),
+              );
+            },
+          ),
+        ),
+        const SizedBox(height: 4),
+        Text('HOLD STOP', style: KadenTypography.statLabel(KadenColors.danger)),
+      ],
+    );
+  }
+}
+
+class _SaveRunSheet extends ConsumerStatefulWidget {
+  const _SaveRunSheet();
+
+  @override
+  ConsumerState<_SaveRunSheet> createState() => _SaveRunSheetState();
+}
+
+class _SaveRunSheetState extends ConsumerState<_SaveRunSheet> {
+  final _titleCtrl = TextEditingController();
+  final _notesCtrl = TextEditingController();
+  ActivityType _type = ActivityType.run;
+  String? _shoeId;
+  bool _saving = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _titleCtrl.text = 'Morning Run';
+    _shoeId = ref.read(settingsProvider).defaultShoeId;
+  }
+
+  @override
+  void dispose() {
+    _titleCtrl.dispose();
+    _notesCtrl.dispose();
+    super.dispose();
+  }
+
+  Future<void> _save() async {
+    setState(() => _saving = true);
+    try {
+      final act = ref
+          .read(recordControllerProvider.notifier)
+          .buildPendingActivity(
+            title: _titleCtrl.text,
+            notes: _notesCtrl.text,
+            type: _type,
+            shoeId: _shoeId,
+          );
+      await ref.read(activitiesProvider.notifier).save(act);
+      if (mounted) Navigator.of(context).pop(act.id);
+    } finally {
+      if (mounted) setState(() => _saving = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final p = KadenPalette.of(context);
+    final rec = ref.watch(recordControllerProvider);
+    final unit = ref.watch(settingsProvider).unit;
+    final shoes = ref.watch(shoesProvider).where((s) => !s.isRetired).toList();
+    final bottomInset = MediaQuery.of(context).viewInsets.bottom;
+
+    return SafeArea(
+      top: false,
+      child: SingleChildScrollView(
+        padding: EdgeInsets.fromLTRB(16, 14, 16, 20 + bottomInset),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Center(
+              child: Container(
+                width: 36,
+                height: 4,
+                decoration: BoxDecoration(
+                  color: p.border,
+                  borderRadius: BorderRadius.circular(999),
+                ),
+              ),
+            ),
+            const SizedBox(height: 14),
+            Text('Save Run', style: KadenTypography.cardTitle(p.textPrimary)),
+            const SizedBox(height: 12),
+            Container(
+              padding: const EdgeInsets.all(14),
+              decoration: KadenSpacing.flatCard(p, fill: p.surfaceElevated),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: StatBlock(
+                      value: KadenFormatters.distanceValue(rec.distanceM, unit),
+                      unit: unit.shortLabel,
+                      label: 'Distance',
+                      size: StatBlockSize.compact,
+                    ),
+                  ),
+                  Expanded(
+                    child: StatBlock(
+                      value: KadenFormatters.duration(rec.movingTimeSec),
+                      label: 'Time',
+                      size: StatBlockSize.compact,
+                    ),
+                  ),
+                  Expanded(
+                    child: StatBlock(
+                      value: KadenFormatters.pace(rec.avgPaceSecPerKm, unit),
+                      unit: '/${unit.shortLabel}',
+                      label: 'Avg Pace',
+                      size: StatBlockSize.compact,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(height: 14),
+            TextField(
+              controller: _titleCtrl,
+              decoration: const InputDecoration(labelText: 'Run Title'),
+            ),
+            const SizedBox(height: 10),
+            Row(
+              children: [
+                ChoiceChip(
+                  label: const Text('Run'),
+                  selected: _type == ActivityType.run,
+                  showCheckmark: false,
+                  onSelected: (_) => setState(() => _type = ActivityType.run),
+                ),
+                const SizedBox(width: 8),
+                ChoiceChip(
+                  label: const Text('Trail Run'),
+                  selected: _type == ActivityType.trail,
+                  showCheckmark: false,
+                  onSelected: (_) => setState(() => _type = ActivityType.trail),
+                ),
+              ],
+            ),
+            if (shoes.isNotEmpty) ...[
+              const SizedBox(height: 10),
+              DropdownButtonFormField<String?>(
+                initialValue: shoes.any((s) => s.id == _shoeId) ? _shoeId : null,
+                decoration: const InputDecoration(labelText: 'Running Shoe'),
+                items: [
+                  const DropdownMenuItem(value: null, child: Text('None')),
+                  for (final s in shoes)
+                    DropdownMenuItem(
+                      value: s.id,
+                      child: Text('${s.brand} ${s.name}'.trim()),
+                    ),
+                ],
+                onChanged: (v) => setState(() => _shoeId = v),
+              ),
+            ],
+            const SizedBox(height: 10),
+            TextField(
+              controller: _notesCtrl,
+              maxLines: 2,
+              decoration: const InputDecoration(
+                labelText: 'Notes (optional)',
+              ),
+            ),
+            const SizedBox(height: 16),
+            Row(
+              children: [
+                Expanded(
+                  child: OutlinedButton(
+                    onPressed: _saving
+                        ? null
+                        : () => Navigator.of(context).pop('discard'),
+                    child: const Text('Discard'),
+                  ),
+                ),
+                const SizedBox(width: 10),
+                Expanded(
+                  flex: 2,
+                  child: ElevatedButton(
+                    key: const Key('save_run_confirm_button'),
+                    onPressed: _saving ? null : _save,
+                    child: Text(_saving ? 'Saving...' : 'Save Run'),
+                  ),
+                ),
+              ],
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}

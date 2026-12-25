@@ -1,11 +1,11 @@
 {
-    "name": "VoltRun",
-    "short_name": "VoltRun",
+    "name": "Kaden",
+    "short_name": "Kaden",
     "start_url": ".",
     "display": "standalone",
-    "background_color": "#0B0D10",
-    "theme_color": "#0B0D10",
-    "description": "VoltRun — Pro Running & Endurance Tracker.",
+    "background_color": "#121214",
+    "theme_color": "#FC4C02",
+    "description": "Kaden — 100% free, open-source, offline-first running tracker.",
     "orientation": "portrait-primary",
     "prefer_related_applications": false,
     "icons": [

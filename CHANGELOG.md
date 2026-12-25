@@ -1,0 +1,21 @@
+# Changelog
+
+All notable changes to **Kaden** will be documented in this file.
+
+The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to [Semantic Versioning](https://semver.org/).
+
+## [1.0.0] - 2026-12-25
+
+### Added
+- Ground-up rebrand and overhaul into **Kaden**, a 100% free, open-source, offline-first running tracker built in Flutter + Riverpod 3.
+- Strict dark-first design system (`#121214` charcoal scaffold, `#1C1C20` flat cards, `#2C2C32` hairline borders, `#FC4C02` Electric Orange accent, `#FF7A33` Warm Coral highlights) with Light Mode toggle and mandatory `FontFeature.tabularFigures()` for every metric.
+- Normalized local SQLite database (`kaden.db`) storing activities, GPS trackpoints, splits, running shoes, saved GPX routes, personal segments, and crash-recovery draft sessions.
+- Background GPS tracking engine via `geolocator` + `flutter_foreground_task` with accuracy/spike/jitter filtering, auto-pause moving-time detection, periodic 10-second auto-save drafts, optional per-km `flutter_tts` audio cues, and Indoor Sim mode.
+- **Feed** tab with quick filter chips (`All`, `Runs`, `Trails`, `PRs`), tabular activity cards, route mini-maps, and one-tap `"Load Sample Run"` empty state.
+- **Maps** tab featuring Personal Heatmap glowing `#FC4C02` overlays, saved GPX route preview, `.gpx` file import, and breadcrumb navigation loader.
+- **Record** outdoor cockpit with live map, oversized moving time hero, tabular pace/distance/elevation telemetry, manual Lap control, and 900ms hold-to-finish Stop ring.
+- **Activity Detail** Pro view with pace-color-coded map, 3×2 telemetry grid (Distance, Moving Time, Avg Pace, Minetti **GAP**, Elev Gain, Max Pace/Calories), horizontal per-km Split bar rows, interactive `fl_chart` Elevation Profile & inverted Pace Curve, GPX export, and high-res **Share Card** PNG exporter (**Dark Card** + **Transparent Sticker**).
+- **You** tab with segmented `Weekly`/`Monthly`/`Yearly` `fl_chart` distance bar chart, Training Calendar dot view, automatic Personal Records (`400m` to `Marathon`), local Relative Effort & Fitness/Freshness (CTL/ATL/TSB) curves, and Running Shoe mileage tracker with >=90% retirement alerts.
+- Full GPX 1.1 import/export round-trip and local JSON backup/restore portability.
+- Automated unit tests (`gps_filter_test`, `analytics_engine_test`, `gpx_and_backup_test`, `edge_cases_test`) and `360×780` Dark/Light Widget QA suite (`kaden_qa_test`).
+- GitHub Actions CI/CD workflow (`.github/workflows/flutter_ci.yml`) building universal and tag-based split-per-ABI APKs with SHA-256 checksums.

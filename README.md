@@ -1,110 +1,107 @@
-# VoltRun ⚡
+# Kaden
 
-**VoltRun** is an offline-first **Flutter** running & endurance tracker designed as a high-craft **Pro/Premium** mobile experience—featuring Strava-inspired 5-tab navigation, micro-animations, interactive route maps, synced multi-metric charts, live GPS recording, and full GPX/TCX import & export—rebranded in **Electric Lime / Volt** with a custom **180°-rotated twin-chevron `V` mark**.
+**100% free, open-source, offline-first running tracker with unlocked Pro analytics** — no subscriptions, no accounts, no cloud servers, and zero paid API keys.
 
----
+Built with **Flutter**, **Riverpod 3**, **SQLite**, **OpenStreetMap**, and **fl_chart** for runners who want Strava-grade outdoor readability, muscle memory, and deep training metrics that belong strictly on their own device.
 
-## Branding & Visual Direction
+**⬇️ [Download the latest APK](https://github.com/jackyjeky/voltrun/releases/latest)** · [CI Artifacts](https://github.com/jackyjeky/voltrun/actions/workflows/flutter_ci.yml)
 
-- **Name:** `VoltRun`
-- **Logo Mark:** Inverted twin-chevron `V` (`assets/branding/voltrun_logo.svg`) — sharp downward-pointing Electric Volt (`#C8FF00`) primary chevron with a shaded lime counter-facet (`#6FD600`) on Carbon (`#0D0F12`).
-- **Color Modes:**
-  - **Volt Carbon Dark (Default):** High-contrast obsidian surface (`#0B0D10` / `#14171D`) with Electric Volt (`#C8FF00`) accents.
-  - **Crisp Volt Light:** Clean daylight theme toggleable from **Settings → Theme**.
-- **Typography:** Tabular numerals (`FontFeature.tabularFigures()`) across all live timers, pace splits, distances, and heart-rate readouts.
-
----
-
-## Features Included (Pro Unlocked)
-
-### 1. Home Feed & Social
-- `Following` / `You` / `Clubs` feed filters with weekly Pro snapshot strip.
-- Swipeable **Map + Pro Snapshot** carousel on activity cards.
-- Animated **Kudos button** with spring bounce, 8-particle Electric Volt burst, haptic feedback, and odometer counter.
-- Comments drawer persisted locally, Share Studio (3 card templates + `share_plus` summary/GPX export).
-- Quick Actions sheet (`+`): **Record Live**, **Import GPX/TCX**, **Log Manual Activity**.
-- Global search (Activities, Segments, Clubs) and Notifications inbox.
-
-### 2. Deep Activity Analysis (`ActivityDetailScreen`)
-- Interactive `flutter_map` route with color modes: **Volt**, **Pace**, **Heart Rate**, **Elevation**.
-- **Animated Flyby Playback** (`Play/Pause`, `1x / 2x / 5x / 10x`, progress scrubber).
-- **12-metric Pro Overview Grid** including **Grade-Adjusted Pace (GAP — Minetti curve)**, **Relative Effort**, Cadence, Stride Length, Calories, and Perceived Exertion.
-- **Touch-Synced Multi-Metric Chart** (Elevation, Pace, GAP, HR) that moves the live marker on the map as you scrub.
-- Horizontal bar **Kilometer Splits** table, **5-Zone HR & Pace** distributions, matched **Segments**, and **Matched Runs** trend comparison.
-
-### 3. Maps, Heatmaps, Route Builder & Segments
-- CartoDB Dark / Voyager Light / OpenTopoMap tile layers over a custom vector topo-grid fallback.
-- **Global Heatmap**, **Personal Heatmap**, and **Segments Overlay** toggles.
-- **Route Builder:** Tap map to place waypoints, live Haversine distance & elevation profile, Undo / Out-and-Back Loop / Clear, Save Route, Export `.gpx`, or **Run This** (ghost route overlay in Recorder).
-- **Segment Leaderboards:** KOM/QOM crowns + Pro filters (`Overall`, `Following`, `My Results`, `Club`, `Age 25–34`, `This Year`).
-
-### 4. Live GPS Recorder & GPX/TCX Import
-- Real `Geolocator` GPS tracking stream with **built-in GBK Senayan Demo GPS Simulator** (`1x / 5x / 15x`) for indoor testing.
-- Ghost route overlay when running a saved route, pulsing Electric Volt **START** button, Pause / **LAP** Split toast / Resume / Finish.
-- Post-run **Save Activity** screen with exertion slider, gear selector (auto-updates shoe mileage), visibility, and **Privacy Zone** start/end masking.
-- **Real `.gpx` 1.1 & `.tcx` parser** (`xml` package) + 1-tap **Sample GBK Tempo 5K GPX** importer + `.gpx` exporter.
-
-### 5. Groups, Challenges & Clubs
-- `Active` / `Challenges` / `Clubs` tabs with live progress calculated automatically from your recorded/imported runs.
-- Trophy unlocks, join/leave challenges & clubs, **Create Club** dialog, and sortable **Weekly Club Leaderboards** (Distance / Pace / Elevation).
-
-### 6. You — Pro Training Hub
-- **Progress:** 12-week bar chart (`Dist` / `Time` / `Elev`), **Fitness & Freshness** (`CTL` 42d EMA, `ATL` 7d EMA, `TSB` Form) interactive chart, Weekly Relative Effort card, **Training Log** proportional bubble calendar, **Pro Goals** progress rings, and **Best Efforts / Personal Records** (`400m` to `Half Marathon`).
-- **Activities:** Searchable & filterable personal log with GPX import and manual entry.
-- **Profile & Settings:** Edit Profile, Trophy Case, YTD & All-Time stats, **Gear Tracker** (mileage bars + `>80%` wear warnings), Dark/Light/Auto theme, Metric/Imperial (`km`/`mi`), **Privacy Zones** manager, Max HR / Threshold Pace tuning, JSON full backup export, and Demo Reset.
+[![Kaden CI & Release](https://github.com/jackyjeky/voltrun/actions/workflows/flutter_ci.yml/badge.svg)](https://github.com/jackyjeky/voltrun/actions/workflows/flutter_ci.yml)
+[![Latest release](https://img.shields.io/github/v/release/jackyjeky/voltrun?label=release)](https://github.com/jackyjeky/voltrun/releases)
+[![License: MIT](https://img.shields.io/badge/license-MIT-blue)](LICENSE)
+![Platform](https://img.shields.io/badge/Android-API%2023%2B-3DDC84?logo=android&logoColor=white)
+![Flutter](https://img.shields.io/badge/Flutter-3.x-02569B?logo=flutter&logoColor=white)
 
 ---
 
-## Architecture & Offline-First Persistence
+## Core principles
 
-- **State:** `VoltRunState` (`ChangeNotifier`) exposed via `VoltRunScope` (`InheritedNotifier`).
-- **Database:** `sqflite` (`voltrun.db`) on Android/iOS/macOS with conditional fallback to `SharedPreferences`/in-memory storage on Web and Linux test hosts.
-- **Preloaded Seed Data:** Realistic Indonesian runner dataset (GBK Senayan, CFD Sudirman–Thamrin, Monas, Kebun Raya Bogor, Lembang Bandung, Sanur Bali) — 14 activities, 6 segments, 5 routes, 4 clubs, 5 challenges, 3 shoes, 3 goals, and 6 notifications.
+- **Fully offline.** Activities, GPS trackpoints, splits, shoes, routes, and crash-recovery drafts live locally inside SQLite (`kaden.db`).
+- **Zero subscriptions or locked Pro stats.** Grade Adjusted Pace (GAP), Personal Heatmap, Fitness & Freshness (CTL/ATL/TSB), PR detection, and Share Cards are unlocked for everyone.
+- **Zero API keys or tracking.** Free OpenStreetMap & OpenTopoMap tiles (`userAgentPackageName: com.kaden.app`) with no Google Maps SDK, no Mapbox, and no Firebase.
+- **Portable data.** Round-trip `.gpx` 1.1 import/export for activities & routes plus full local JSON backup and restore.
+
+## Features
+
+- **Feed:** Full-width flat activity cards (`#1C1C20` / `#2C2C32` hairline surfaces, `#FC4C02` Electric Orange accent), tabular 3-column metrics (`Distance | Avg Pace | Time`), edge-to-edge route mini-maps, shoe & PR badges, and quick filter chips (`All`, `Runs`, `Trails`, `PRs`).
+- **Maps (Personal Heatmap & GPX Routes):** Full-screen `flutter_map` with floating pill toggles for glowing `#FC4C02` Personal Heatmap overlays across all local runs, saved GPX route previews, `.gpx` import, and one-tap **Navigate** breadcrumb loading.
+- **Record (Outdoor Live GPS Cockpit):** High-contrast cockpit with live route map, GPS accuracy pill, oversized tabular **Moving Time**, **Distance**, **Current/Avg Pace**, **Elevation**, manual **Lap**, **Auto-Pause**, optional `flutter_tts` per-km audio cues, **Indoor Sim** mode, Android foreground location service (`flutter_foreground_task`) with 10-second crash-recovery auto-save drafts, and a **900ms hold-to-finish Stop ring**.
+- **Activity Detail ("Pro" View):** Pace-color-coded interactive map, 3×2 tabular telemetry grid (including Minetti **Grade Adjusted Pace**), proportional horizontal per-km **Splits** bars (fastest highlighted in `#FC4C02`), smooth filled `fl_chart` **Elevation Profile** and inverted **Pace Curve** with touch tooltips, `.gpx` export, and high-res **Share Card** PNG exporter (**Dark Card** & **Transparent Sticker** modes).
+- **You (Progress & Gear):** Segmented `Weekly`/`Monthly`/`Yearly` `fl_chart` distance bar chart, Training Calendar dot view, automatic Personal Records (`400m`, `1K`, `5K`, `10K`, `Half Marathon`, `Marathon`), local Relative Effort & Fitness/Freshness (CTL/ATL/TSB) curves, and **Shoe Mileage Tracker** with >= 90% retirement alerts.
+- **First-launch preview:** Built-in **Load Sample Run** button in Settings populates realistic street-hugging runs, routes, personal segments, and shoes immediately.
+
+## Download & installation
+
+| Channel | What you get | Use it when |
+|---|---|---|
+| **GitHub Releases (`v*` tags)** | Split-per-ABI (`arm64-v8a`, `armeabi-v7a`, `x86_64`) + Universal APKs and `SHA256SUMS.txt` | Daily use (pick `arm64-v8a` for modern phones) |
+| **GitHub Actions Artifacts** | `Kaden-dev-<sha>-universal.apk` built on every push to `main` | Testing the latest commit |
+
+**Requirements:** Android 6.0+ (`minSdk = 23`). On Android 13/14+, grant **Location ("Allow all the time")** and **Notifications** so background GPS tracking stays alive when the screen locks.
+
+**Verify a release download:**
+
+```bash
+sha256sum -c SHA256SUMS.txt
+```
+
+## Screenshots
+
+> Real device captures can be placed under `docs/screenshots/` and linked below.
+
+| Feed | Maps (Heatmap) | Record Cockpit | Activity Detail | You (Progress) |
+| :---: | :---: | :---: | :---: | :---: |
+| *Pending capture* | *Pending capture* | *Pending capture* | *Pending capture* | *Pending capture* |
+
+## Architecture & tech stack
 
 ```text
 lib/
-├── main.dart
-├── data/          # SQLite + Web/Memory storage, conditional factory, Indonesian SeedData
-├── models/        # Activity, Athlete, Route, Segment, Social, Analytics models
-├── services/      # AnalyticsEngine, GpxTcxService, LocationService, Formatters
-├── state/         # VoltRunState ChangeNotifier
-├── theme/         # Volt Carbon Dark & Crisp Volt Light palettes, Material 3 themes
-├── widgets/       # VoltRunLogo, KudosButton, RouteMapWidget, SyncedChart, FitnessChart, TrainingLogGrid, ShareStudio
-└── screens/       # Splash, Auth, MainShell, Home, Activity, Maps, Record, Groups, You
-test/
-├── analytics_engine_test.dart
-├── gpx_tcx_service_test.dart
-└── app_widget_test.dart
+├── core/
+│   ├── theme/       # KadenColors, KadenTypography (tabular numerals), KadenTheme
+│   ├── models/      # Activity, TrackPoint, Split, Shoe, SavedRoute, Settings
+│   ├── services/    # GpsFilter, AnalyticsEngine, GpxService, AudioCueService, ForegroundTracker
+│   ├── database/    # SqliteKadenDatabase (kaden.db), InMemoryKadenRepository, SampleDataFactory
+│   ├── providers/   # Riverpod 3 Notifier & derived analytics providers
+│   └── widgets/     # StatBlock, KadenMapView, ActivityCard, SplitBarRow, KadenBottomNav, ShareCardWidget
+└── features/
+    ├── shell/       # 4-tab shell + crash-recovery banner
+    ├── feed/        # Activity feed, filter chips, empty state
+    ├── maps/        # Personal heatmap & GPX route loader
+    ├── record/      # RecordController & outdoor GPS cockpit
+    ├── activity_detail/ # Pace map, 3x2 grid, splits, fl_chart profiles, Share Card
+    └── you/         # Progress chart, calendar, PRs, CTL/ATL/TSB, shoes, SettingsSheet
 ```
 
----
+**Stack:** Flutter 3 · Dart 3.14 · `flutter_riverpod` 3.5 · `sqflite` · `flutter_map` + `latlong2` · `geolocator` · `flutter_foreground_task` · `fl_chart` · `xml` · `file_picker` · `share_plus` · `flutter_tts` · `intl`.
 
-## Getting Started
+## Build from source
 
-### Prerequisites
-- Flutter SDK `>= 3.47` (tested on **Flutter 3.50.0 / Dart 3.14.0**)
-- Android SDK (API 23+ minSdk, API 35/36 compileSdk) or Xcode for iOS
-
-### Run Locally
 ```bash
+git clone https://github.com/jackyjeky/voltrun.git
+cd voltrun
 flutter pub get
-flutter run
-```
-
-### Run Verification
-```bash
 flutter analyze
 flutter test
+flutter build apk --debug
 ```
 
-### Build Release Artifacts
+### Generate custom app icons
+
+Drop your `1024×1024` icon at `assets/icon/kaden_icon.png`, then run:
+
 ```bash
-# Android APK
-flutter build apk --release
-# Output: build/app/outputs/flutter-apk/app-release.apk
-
-# Web preview
-flutter build web --release
+dart run flutter_launcher_icons
 ```
 
-> **Note:** Automated direct sync to third-party servers (Garmin Connect / Wahoo / Apple Health) requires vendor partner API credentials. VoltRun provides full standalone **GPX/TCX import & export** plus live GPS recording so all watch/device files work offline out of the box.
+## Privacy & security
+
+Everything is stored offline on your device (`allow` backups only via manual user JSON export). See [SECURITY.md](SECURITY.md) for details.
+
+## Contributing
+
+Bug reports, ideas, and pull requests are welcome: [CONTRIBUTING.md](CONTRIBUTING.md) · [CHANGELOG.md](CHANGELOG.md).
+
+## License
+
+[MIT](LICENSE) © 2026 jackyjeky
