@@ -46,15 +46,16 @@ class ShareCardWidget extends StatelessWidget {
         children: [
           Row(
             children: [
-              Container(
-                width: 10,
-                height: 10,
-                decoration: const BoxDecoration(
-                  color: KadenColors.primaryOrange,
-                  shape: BoxShape.circle,
+              ClipRRect(
+                borderRadius: BorderRadius.circular(5),
+                child: Image.asset(
+                  'assets/icon/kaden_icon.png',
+                  width: 22,
+                  height: 22,
+                  fit: BoxFit.cover,
                 ),
               ),
-              const SizedBox(width: 7),
+              const SizedBox(width: 8),
               const Text(
                 'KADEN',
                 style: TextStyle(

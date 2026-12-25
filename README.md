@@ -1,3 +1,7 @@
+<p align="center">
+  <img src="assets/icon/kaden_icon.png" width="112" alt="Kaden logo: faceted electric orange forward double chevron on deep charcoal">
+</p>
+
 # Kaden
 
 **100% free, open-source, offline-first running tracker with unlocked Pro analytics** — no subscriptions, no accounts, no cloud servers, and zero paid API keys.
