@@ -65,7 +65,13 @@ jobs:
           echo "Version label: ${LABEL}"
 
       - name: Build universal release APK
-        run: flutter build apk --release
+        shell: bash
+        run: |
+          if [[ "${GITHUB_REF}" == refs/tags/v* ]]; then
+            flutter build apk --release --build-name="${GITHUB_REF_NAME#v}"
+          else
+            flutter build apk --release
+          fi
 
       - name: Stage universal APK
         shell: bash
@@ -84,7 +90,7 @@ jobs:
 
       - name: Build split-per-ABI release APKs (tags only)
         if: startsWith(github.ref, 'refs/tags/v')
-        run: flutter build apk --release --split-per-abi
+        run: flutter build apk --release --split-per-abi --build-name="${GITHUB_REF_NAME#v}"
 
       - name: Stage split APKs and SHA-256 checksums (tags only)
         if: startsWith(github.ref, 'refs/tags/v')

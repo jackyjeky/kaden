@@ -5,9 +5,11 @@ import 'package:material_ui/material_ui.dart';
 import 'package:share_plus/share_plus.dart';
 import '../../core/models/app_settings.dart';
 import '../../core/providers/kaden_providers.dart';
+import '../../core/providers/update_provider.dart';
 import '../../core/services/gpx_service.dart';
 import '../../core/theme/kaden_colors.dart';
 import '../../core/theme/kaden_typography.dart';
+import '../../core/widgets/app_update_sheet.dart';
 
 class SettingsSheet extends ConsumerStatefulWidget {
   const SettingsSheet({super.key});
@@ -18,6 +20,42 @@ class SettingsSheet extends ConsumerStatefulWidget {
 
 class _SettingsSheetState extends ConsumerState<SettingsSheet> {
   bool _busy = false;
+
+  @override
+  void initState() {
+    super.initState();
+    Future.microtask(() {
+      if (mounted) ref.read(appUpdateProvider.notifier).loadInstalledInfo();
+    });
+  }
+
+  Future<void> _checkForUpdates() async {
+    final notifier = ref.read(appUpdateProvider.notifier);
+    final current = ref.read(appUpdateProvider);
+    if (current.hasUpdate && current.phase != UpdatePhase.error) {
+      await showModalBottomSheet<void>(
+        context: context,
+        isScrollControlled: true,
+        builder: (_) => const AppUpdateSheet(),
+      );
+      return;
+    }
+
+    await notifier.checkForUpdate(manual: true);
+    if (!mounted) return;
+    final next = ref.read(appUpdateProvider);
+    if (next.phase == UpdatePhase.available && next.info != null) {
+      await showModalBottomSheet<void>(
+        context: context,
+        isScrollControlled: true,
+        builder: (_) => const AppUpdateSheet(),
+      );
+    } else if (next.message != null && next.message!.isNotEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(next.message!)),
+      );
+    }
+  }
 
   Future<void> _loadSampleRun() async {
     setState(() => _busy = true);
@@ -130,8 +168,12 @@ class _SettingsSheetState extends ConsumerState<SettingsSheet> {
 
     return SafeArea(
       top: false,
-      child: SingleChildScrollView(
-        padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
+      child: ConstrainedBox(
+        constraints: BoxConstraints(
+          maxHeight: MediaQuery.sizeOf(context).height * 0.85,
+        ),
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
         child: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -248,6 +290,102 @@ class _SettingsSheetState extends ConsumerState<SettingsSheet> {
                 ),
               ],
             ),
+            const Divider(height: 24),
+            Text(
+              'APP UPDATES',
+              style: KadenTypography.statLabel(p.textSecondary),
+            ),
+            const SizedBox(height: 8),
+            Consumer(
+              builder: (context, ref, _) {
+                final update = ref.watch(appUpdateProvider);
+                final isChecking = update.phase == UpdatePhase.checking;
+                final hasUpdate =
+                    update.hasUpdate && update.info != null;
+                final statusText = switch (update.phase) {
+                  UpdatePhase.checking => 'Checking GitHub Releases…',
+                  UpdatePhase.available =>
+                    'v${update.info!.latestVersion} is ready to install',
+                  UpdatePhase.downloading =>
+                    'Downloading v${update.info!.latestVersion}…',
+                  UpdatePhase.readyToInstall => 'Installer launched',
+                  UpdatePhase.needsInstallPermission =>
+                    'Grant install permission to finish',
+                  UpdatePhase.upToDate => 'Up to date',
+                  UpdatePhase.error => update.message ?? 'Update check failed',
+                  UpdatePhase.idle => 'Checks GitHub Releases daily',
+                };
+                final buttonLabel = hasUpdate
+                    ? 'View Update v${update.info!.latestVersion}'
+                    : (isChecking ? 'Checking…' : 'Check for Updates');
+
+                return Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      children: [
+                        Text(
+                          'v${update.installedVersion}',
+                          style: KadenTypography.tabular(
+                            TextStyle(
+                              fontSize: 13,
+                              fontWeight: FontWeight.w800,
+                              color: p.textPrimary,
+                            ),
+                          ),
+                        ),
+                        const SizedBox(width: 8),
+                        Expanded(
+                          child: Text(
+                            statusText,
+                            maxLines: 2,
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(
+                              fontSize: 12,
+                              fontWeight: FontWeight.w600,
+                              color: hasUpdate
+                                  ? KadenColors.primaryOrange
+                                  : p.textSecondary,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 10),
+                    SizedBox(
+                      width: double.infinity,
+                      child: hasUpdate
+                          ? ElevatedButton.icon(
+                              key: const Key('check_for_updates_button'),
+                              onPressed: isChecking ? null : _checkForUpdates,
+                              icon: const Icon(
+                                Icons.system_update_rounded,
+                                size: 18,
+                              ),
+                              label: Text(buttonLabel),
+                            )
+                          : OutlinedButton.icon(
+                              key: const Key('check_for_updates_button'),
+                              onPressed: isChecking ? null : _checkForUpdates,
+                              icon: isChecking
+                                  ? const SizedBox(
+                                      width: 15,
+                                      height: 15,
+                                      child: CircularProgressIndicator(
+                                        strokeWidth: 2,
+                                      ),
+                                    )
+                                  : const Icon(
+                                      Icons.system_update_alt_rounded,
+                                      size: 18,
+                                    ),
+                              label: Text(buttonLabel),
+                            ),
+                    ),
+                  ],
+                );
+              },
+            ),
             const SizedBox(height: 14),
             Center(
               child: Text(
@@ -260,6 +398,7 @@ class _SettingsSheetState extends ConsumerState<SettingsSheet> {
               ),
             ),
           ],
+        ),
         ),
       ),
     );

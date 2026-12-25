@@ -8,10 +8,10 @@
 
 Built with **Flutter**, **Riverpod 3**, **SQLite**, **OpenStreetMap**, and **fl_chart** for runners who want Strava-grade outdoor readability, muscle memory, and deep training metrics that belong strictly on their own device.
 
-**⬇️ [Download the latest APK](https://github.com/jackyjeky/voltrun/releases/latest)** · [CI Artifacts](https://github.com/jackyjeky/voltrun/actions/workflows/flutter_ci.yml)
+**⬇️ [Download the latest APK](https://github.com/jackyjeky/kaden/releases/latest)** · [CI Artifacts](https://github.com/jackyjeky/kaden/actions/workflows/flutter_ci.yml)
 
-[![Kaden CI & Release](https://github.com/jackyjeky/voltrun/actions/workflows/flutter_ci.yml/badge.svg)](https://github.com/jackyjeky/voltrun/actions/workflows/flutter_ci.yml)
-[![Latest release](https://img.shields.io/github/v/release/jackyjeky/voltrun?label=release)](https://github.com/jackyjeky/voltrun/releases)
+[![Kaden CI & Release](https://github.com/jackyjeky/kaden/actions/workflows/flutter_ci.yml/badge.svg)](https://github.com/jackyjeky/kaden/actions/workflows/flutter_ci.yml)
+[![Latest release](https://img.shields.io/github/v/release/jackyjeky/kaden?label=release)](https://github.com/jackyjeky/kaden/releases)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue)](LICENSE)
 ![Platform](https://img.shields.io/badge/Android-API%2023%2B-3DDC84?logo=android&logoColor=white)
 ![Flutter](https://img.shields.io/badge/Flutter-3.x-02569B?logo=flutter&logoColor=white)
@@ -33,6 +33,7 @@ Built with **Flutter**, **Riverpod 3**, **SQLite**, **OpenStreetMap**, and **fl_
 - **Activity Detail ("Pro" View):** Pace-color-coded interactive map, 3×2 tabular telemetry grid (including Minetti **Grade Adjusted Pace**), proportional horizontal per-km **Splits** bars (fastest highlighted in `#FC4C02`), smooth filled `fl_chart` **Elevation Profile** and inverted **Pace Curve** with touch tooltips, `.gpx` export, and high-res **Share Card** PNG exporter (**Dark Card** & **Transparent Sticker** modes).
 - **You (Athlete Profile & Pro Progress):** Editable local athlete profile header (`Edit profile` / `Share profile`), **Year In Sport** banner, 4 sub-tabs (**Progress** with `This week` stats & `Past 12 weeks` `fl_chart` line chart, **Activities**, **Gallery**, **More**), plus full unlocked **Pro Analytics** (`Weekly`/`Monthly`/`Yearly` bars, Training Calendar, Personal Records, CTL/ATL/TSB Fitness & Freshness, and **Shoe Mileage Tracker** with >= 90% retirement alerts).
 - **First-launch preview:** Built-in **Load Sample Run** button in Settings populates realistic street-hugging runs, routes, personal segments, and shoes immediately.
+- **In-App Updates:** Automatic daily check (silent when offline) plus manual **Check for Updates** in Settings — fetches GitHub Releases, picks the best ABI-matched APK (`arm64-v8a`, `armeabi-v7a`, `x86_64`, or `universal`), downloads inside the app with live progress, and launches the native Android installer via `FileProvider`.
 
 ## Download & installation
 
@@ -64,12 +65,12 @@ lib/
 ├── core/
 │   ├── theme/       # KadenColors (OLED #000000), KadenTypography (tabular numerals), KadenTheme
 │   ├── models/      # Activity, TrackPoint, Split, Shoe, SavedRoute, IntervalWorkout, Settings
-│   ├── services/    # GpsService, GpsFilter, AnalyticsEngine, GpxService, AudioCueService, ForegroundTracker
+│   ├── services/    # GpsService, GpsFilter, AnalyticsEngine, GpxService, AppUpdateService, AudioCueService, ForegroundTracker
 │   ├── database/    # SqliteKadenDatabase (kaden.db), InMemoryKadenRepository, SampleDataFactory
-│   ├── providers/   # Riverpod 3 Notifier, locationProvider & derived analytics providers
-│   └── widgets/     # StatBlock, KadenMapView, GpsStatusWidgets, YearInSportSheet, ActivityCard, SplitBarRow, KadenBottomNav, ShareCardWidget
+│   ├── providers/   # Riverpod 3 Notifier, locationProvider, appUpdateProvider & derived analytics providers
+│   └── widgets/     # StatBlock, KadenMapView, GpsStatusWidgets, AppUpdateSheet, YearInSportSheet, ActivityCard, SplitBarRow, KadenBottomNav, ShareCardWidget
 └── features/
-    ├── shell/       # 4-tab shell (Home, Maps, Workout, You) + crash-recovery banner
+    ├── shell/       # 4-tab shell (Home, Maps, Workout, You) + recovery & update banners
     ├── feed/        # Home feed, streak section, Year In Sport banner, empty state
     ├── maps/        # Live GPS explorer, personal heatmap, filters & GPX route preview
     ├── record/      # WorkoutHubScreen, RecordController & full-screen live GPS cockpit
@@ -82,8 +83,8 @@ lib/
 ## Build from source
 
 ```bash
-git clone https://github.com/jackyjeky/voltrun.git
-cd voltrun
+git clone https://github.com/jackyjeky/kaden.git
+cd kaden
 flutter pub get
 flutter analyze
 flutter test

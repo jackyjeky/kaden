@@ -5,12 +5,70 @@ import 'package:geolocator/geolocator.dart';
 import 'package:kaden/app.dart';
 import 'package:kaden/core/database/kaden_database.dart';
 import 'package:kaden/core/providers/kaden_providers.dart';
+import 'package:kaden/core/providers/update_provider.dart';
+import 'package:kaden/core/services/app_update_service.dart';
 import 'package:kaden/core/services/foreground_tracker.dart';
 import 'package:kaden/core/services/gps_service.dart';
 import 'package:kaden/core/widgets/activity_card.dart';
+import 'package:kaden/core/widgets/app_update_sheet.dart';
 import 'package:kaden/core/widgets/share_card_widget.dart';
 import 'package:kaden/core/widgets/split_bar_row.dart';
 import 'package:material_ui/material_ui.dart';
+
+class _TestUpdateClient implements UpdatePlatformClient {
+  final AppUpdateInfo? latest;
+  DateTime? lastCheck;
+  String? dismissedTag;
+  int installCalls = 0;
+
+  _TestUpdateClient({this.latest});
+
+  @override
+  Future<InstalledAppInfo> getInstalledInfo() async => const InstalledAppInfo(
+        versionName: '2.1.0',
+        versionCode: 3,
+        supportedAbis: ['arm64-v8a'],
+      );
+
+  @override
+  Future<AppUpdateInfo?> fetchLatestRelease(List<String> supportedAbis) async =>
+      latest;
+
+  @override
+  Future<String> downloadApk(
+    AppUpdateInfo info,
+    void Function(double progress) onProgress,
+  ) async {
+    onProgress(0.5);
+    onProgress(1.0);
+    return '/tmp/kaden_test.apk';
+  }
+
+  @override
+  Future<ApkInstallResult> installApk(String filePath) async {
+    installCalls++;
+    return ApkInstallResult.launched;
+  }
+
+  @override
+  Future<bool> openUrl(String url) async => true;
+
+  @override
+  Future<DateTime?> getLastCheckTime() async => lastCheck;
+
+  @override
+  Future<void> setLastCheckTime(DateTime time) async {
+    lastCheck = time;
+  }
+
+  @override
+  Future<String?> getDismissedTag() async => dismissedTag;
+
+  @override
+  Future<void> setDismissedTag(String tag) async {
+    dismissedTag = tag;
+  }
+}
 
 class _TestGpsClient implements GpsClient {
   final LocationPermission permission;
@@ -61,6 +119,7 @@ void main() {
   Future<ProviderContainer> mountKaden(
     WidgetTester tester, {
     _TestGpsClient? gpsClient,
+    _TestUpdateClient? updateClient,
   }) async {
     tester.view.physicalSize = const Size(360, 780);
     tester.view.devicePixelRatio = 1.0;
@@ -80,6 +139,8 @@ void main() {
         );
     addTearDown(client.dispose);
 
+    final updater = updateClient ?? _TestUpdateClient();
+
     final repo = InMemoryKadenRepository();
     await repo.init();
     final container = ProviderContainer(
@@ -87,6 +148,7 @@ void main() {
         repositoryProvider.overrideWithValue(repo),
         useOfflineTestTilesProvider.overrideWithValue(true),
         gpsClientProvider.overrideWithValue(client),
+        updateClientProvider.overrideWithValue(updater),
       ],
     );
     addTearDown(container.dispose);
@@ -333,6 +395,65 @@ void main() {
         await _pumpFrames(tester, 12);
 
         expect(container.read(activitiesProvider).length, 1);
+      },
+    );
+
+    testWidgets(
+      'In-app updater shows banner, opens AppUpdateSheet from Settings, and runs Download & Install with zero overflows',
+      (tester) async {
+        final errors = <FlutterErrorDetails>[];
+        final prevHandler = FlutterError.onError;
+        FlutterError.onError = (details) {
+          errors.add(details);
+          prevHandler?.call(details);
+        };
+        addTearDown(() => FlutterError.onError = prevHandler);
+
+        final updater = _TestUpdateClient(
+          latest: const AppUpdateInfo(
+            latestVersion: '2.2.0',
+            tagName: 'v2.2.0',
+            releaseName: 'Kaden v2.2.0',
+            changelog: '- Improved GPS lock speed\n- Native in-app APK updater',
+            apkDownloadUrl: 'https://example.com/Kaden-v2.2.0-arm64-v8a.apk',
+            apkFileName: 'Kaden-v2.2.0-arm64-v8a.apk',
+            apkSizeBytes: 21 * 1024 * 1024,
+            releasePageUrl:
+                'https://github.com/jackyjeky/kaden/releases/tag/v2.2.0',
+          ),
+        );
+
+        await mountKaden(tester, updateClient: updater);
+        await _pumpFrames(tester, 8);
+        expect(find.byKey(const Key('app_update_banner')), findsOneWidget);
+
+        // Open You -> Settings -> tap update button
+        await tester.tap(find.byKey(const Key('nav_tab_you')));
+        await _pumpFrames(tester);
+        await tester.tap(find.byKey(const Key('settings_button')));
+        await _pumpFrames(tester);
+        await tester.ensureVisible(
+          find.byKey(const Key('check_for_updates_button')),
+        );
+        await _pumpFrames(tester);
+        await tester.tap(find.byKey(const Key('check_for_updates_button')));
+        await _pumpFrames(tester, 10);
+
+        expect(find.byType(AppUpdateSheet), findsOneWidget);
+        expect(find.text('Latest v2.2.0'), findsOneWidget);
+        expect(find.textContaining('Native in-app APK updater'), findsOneWidget);
+
+        await tester.ensureVisible(
+          find.byKey(const Key('update_download_install_button')),
+        );
+        await tester.tap(
+          find.byKey(const Key('update_download_install_button')),
+        );
+        await _pumpFrames(tester, 10);
+
+        expect(updater.installCalls, 1);
+        expect(errors, isEmpty,
+            reason: errors.map((e) => e.exceptionAsString()).join('\n'));
       },
     );
   });
