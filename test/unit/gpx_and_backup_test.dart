@@ -1,9 +1,9 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:kaden/core/database/kaden_database.dart';
-import 'package:kaden/core/database/sample_data_factory.dart';
 import 'package:kaden/core/models/app_settings.dart';
 import 'package:kaden/core/services/gpx_service.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
+import '../helpers/test_fixtures.dart';
 
 void main() {
   sqfliteFfiInit();
@@ -12,7 +12,7 @@ void main() {
   group('GPX & Local Backup Integrity', () {
     test('GPX export -> re-import preserves coordinates, timestamps & elevation',
         () {
-      final sample = SampleDataFactory.buildSampleDataset();
+      final sample = TestFixtures.buildDataset();
       final original = sample.activities.first;
 
       final xml = GpxService.exportActivityGpx(original);
@@ -36,7 +36,7 @@ void main() {
         () async {
       final sourceDb = SqliteKadenDatabase(customDbPath: inMemoryDatabasePath);
       await sourceDb.init();
-      final sample = SampleDataFactory.buildSampleDataset();
+      final sample = TestFixtures.buildDataset();
 
       await sourceDb.saveSettings(
         const AppSettings(

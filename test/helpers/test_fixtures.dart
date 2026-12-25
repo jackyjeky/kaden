@@ -1,15 +1,14 @@
 import 'dart:math' as math;
-import '../models/activity.dart';
-import '../models/personal_segment.dart';
-import '../models/saved_route.dart';
-import '../models/shoe.dart';
-import '../services/analytics_engine.dart';
-import '../services/gps_filter.dart';
+import 'package:kaden/core/models/activity.dart';
+import 'package:kaden/core/models/personal_segment.dart';
+import 'package:kaden/core/models/saved_route.dart';
+import 'package:kaden/core/models/shoe.dart';
+import 'package:kaden/core/services/analytics_engine.dart';
+import 'package:kaden/core/services/gps_filter.dart';
 
-/// Creates realistic real-street sample runs, shoes, routes, and personal segments
-/// on demand via "Load Sample Run" (empty DB remains clean by default).
-class SampleDataFactory {
-  SampleDataFactory._();
+/// Test-only synthetic dataset builder for unit and widget QA tests.
+class TestFixtures {
+  TestFixtures._();
 
   static const List<(double, double)> _gbkRing = [
     (-6.21700, 106.80175),
@@ -209,7 +208,7 @@ class SampleDataFactory {
     List<Activity> activities,
     List<SavedRoute> routes,
     List<PersonalSegment> segments,
-  }) buildSampleDataset({DateTime? now}) {
+  }) buildDataset({DateTime? now}) {
     final ref = now ?? DateTime.now();
 
     final shoes = [
@@ -272,7 +271,7 @@ class SampleDataFactory {
 
     final activities = [
       _buildActivity(
-        id: 'sample_gbk_5k',
+        id: 'fixture_gbk_5k',
         title: 'GBK Threshold 5K',
         notes: 'Negative split progression around the outer ring road.',
         type: ActivityType.run,
@@ -282,7 +281,7 @@ class SampleDataFactory {
         hasPr: true,
       ),
       _buildActivity(
-        id: 'sample_monas_10k',
+        id: 'fixture_monas_10k',
         title: 'Monas Sunrise Aerobic 10K',
         notes: 'Smooth cadence before Jakarta traffic picked up.',
         type: ActivityType.run,
@@ -292,7 +291,7 @@ class SampleDataFactory {
         hasPr: false,
       ),
       _buildActivity(
-        id: 'sample_lembang_trail',
+        id: 'fixture_lembang_trail',
         title: 'Lembang Pine Ridge Trail',
         notes: 'Rolling forest climbs testing GAP and traction.',
         type: ActivityType.trail,
@@ -302,7 +301,7 @@ class SampleDataFactory {
         hasPr: false,
       ),
       _buildActivity(
-        id: 'sample_sudirman_hm',
+        id: 'fixture_sudirman_hm',
         title: 'Sunday Sudirman Half Marathon',
         notes: 'Car-Free Day long progression out and back to Bundaran HI.',
         type: ActivityType.run,

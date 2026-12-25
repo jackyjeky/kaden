@@ -14,6 +14,7 @@ import 'package:kaden/core/widgets/app_update_sheet.dart';
 import 'package:kaden/core/widgets/share_card_widget.dart';
 import 'package:kaden/core/widgets/split_bar_row.dart';
 import 'package:material_ui/material_ui.dart';
+import '../helpers/test_fixtures.dart';
 
 class _TestUpdateClient implements UpdatePlatformClient {
   final AppUpdateInfo? latest;
@@ -120,6 +121,7 @@ void main() {
     WidgetTester tester, {
     _TestGpsClient? gpsClient,
     _TestUpdateClient? updateClient,
+    bool seedData = false,
   }) async {
     tester.view.physicalSize = const Size(360, 780);
     tester.view.devicePixelRatio = 1.0;
@@ -143,6 +145,21 @@ void main() {
 
     final repo = InMemoryKadenRepository();
     await repo.init();
+    if (seedData) {
+      final dataset = TestFixtures.buildDataset();
+      for (final shoe in dataset.shoes) {
+        await repo.upsertShoe(shoe);
+      }
+      for (final route in dataset.routes) {
+        await repo.upsertRoute(route);
+      }
+      for (final seg in dataset.segments) {
+        await repo.upsertSegment(seg);
+      }
+      for (final act in dataset.activities) {
+        await repo.upsertActivity(act);
+      }
+    }
     final container = ProviderContainer(
       overrides: [
         repositoryProvider.overrideWithValue(repo),
@@ -152,6 +169,9 @@ void main() {
       ],
     );
     addTearDown(container.dispose);
+    if (seedData) {
+      await KadenDataActions.hydrateAll(container);
+    }
 
     await tester.pumpWidget(
       UncontrolledProviderScope(
@@ -177,6 +197,11 @@ void main() {
 
         await mountKaden(tester);
 
+        // Empty Home state offers live workout or GPX import, never sample data
+        expect(find.text('Load Sample Run'), findsNothing);
+        expect(find.text('Load Sample Dataset'), findsNothing);
+        expect(find.text('Import .gpx Activity'), findsOneWidget);
+
         // Dark Mode sweep across all 4 tabs
         for (final key in [
           'nav_tab_home',
@@ -199,9 +224,11 @@ void main() {
           await _pumpFrames(tester);
         }
 
-        // Toggle to Light Mode inside Settings
+        // Toggle to Light Mode inside Settings and confirm no sample button exists
         await tester.tap(find.byKey(const Key('settings_button')));
         await _pumpFrames(tester);
+        expect(find.text('Load Sample Run'), findsNothing);
+        expect(find.byKey(const Key('load_sample_run_button')), findsNothing);
         await tester.tap(find.text('Light'));
         await _pumpFrames(tester);
         // Close settings sheet
@@ -281,25 +308,13 @@ void main() {
     );
 
     testWidgets(
-      'Load Sample Run populates Home, Activity Detail, Splits, Charts, Year In Sport & Share Card',
+      'Recorded runs populate Home, Activity Detail, Splits, Charts, Year In Sport & Share Card',
       (tester) async {
-        await mountKaden(tester);
+        await mountKaden(tester, seedData: true);
 
-        // Open You -> Settings -> Load Sample Run
+        // Open You -> Pro Progress screen from "See more of your progress"
         await tester.tap(find.byKey(const Key('nav_tab_you')));
         await _pumpFrames(tester);
-        await tester.tap(find.byKey(const Key('settings_button')));
-        await _pumpFrames(tester);
-        await tester.ensureVisible(
-          find.byKey(const Key('load_sample_run_button')),
-        );
-        await tester.tap(find.byKey(const Key('load_sample_run_button')));
-        await _pumpFrames(tester, 12);
-        // Dismiss Settings sheet
-        await tester.tapAt(const Offset(180, 40));
-        await _pumpFrames(tester);
-
-        // Open Pro Progress screen from "See more of your progress"
         await tester.drag(
           find.byType(CustomScrollView).first,
           const Offset(0, -300),

@@ -1,6 +1,5 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../database/kaden_database.dart';
-import '../database/sample_data_factory.dart';
 import '../models/activity.dart';
 import '../models/analytics_models.dart';
 import '../models/app_settings.dart';
@@ -253,7 +252,7 @@ final fitnessFreshnessProvider = Provider<List<FitnessDayPoint>>((ref) {
   return AnalyticsEngine.computeFitnessFreshness(acts, days: 60);
 });
 
-/// Helper orchestrating boot hydration, sample loading, and JSON backup import/export.
+/// Helper orchestrating boot hydration and JSON backup import/export.
 class KadenDataActions {
   final WidgetRef ref;
   const KadenDataActions(this.ref);
@@ -265,33 +264,6 @@ class KadenDataActions {
     await container.read(personalSegmentsProvider.notifier).hydrate();
     await container.read(activitiesProvider.notifier).hydrate();
     await container.read(draftSessionProvider.notifier).hydrate();
-  }
-
-  Future<void> loadSampleDataset() async {
-    final repo = ref.read(repositoryProvider);
-    final sample = SampleDataFactory.buildSampleDataset();
-    for (final shoe in sample.shoes) {
-      await repo.upsertShoe(shoe);
-    }
-    for (final route in sample.routes) {
-      await repo.upsertRoute(route);
-    }
-    for (final seg in sample.segments) {
-      await repo.upsertSegment(seg);
-    }
-    for (final act in sample.activities) {
-      await repo.upsertActivity(act);
-    }
-    final settings = ref.read(settingsProvider);
-    if (settings.defaultShoeId == null && sample.shoes.isNotEmpty) {
-      await ref
-          .read(settingsProvider.notifier)
-          .setDefaultShoe(sample.shoes.first.id);
-    }
-    await ref.read(shoesProvider.notifier).hydrate();
-    await ref.read(savedRoutesProvider.notifier).hydrate();
-    await ref.read(personalSegmentsProvider.notifier).hydrate();
-    await ref.read(activitiesProvider.notifier).hydrate();
   }
 
   Future<String> exportBackupJson() async {

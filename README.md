@@ -32,7 +32,6 @@ Built with **Flutter**, **Riverpod 3**, **SQLite**, **OpenStreetMap**, and **fl_
 - **Workout Hub & Live GPS Cockpit:** Modern **Workout** launcher with **Run**, **Trail Run**, **More sports** (`Walk`, `Hike`, `Interval Run`), and free **Structured Interval Workouts** with guided audio cues. Launching opens the full-screen OLED cockpit with immediate real GPS activation (`geolocator` `AndroidSettings` + `getLastKnownPosition`), truthful GPS lock pill, permission/settings action banner, oversized tabular **Moving Time**, **Distance**, **Current/Avg Pace**, **Elevation**, **Lap**, **Auto-Pause**, `flutter_tts` audio cues, **Indoor Sim** toggle, foreground service (`flutter_foreground_task`) with 10-second crash-recovery drafts, and a **900ms hold-to-finish Stop ring**.
 - **Activity Detail ("Pro" View):** Pace-color-coded interactive map, 3×2 tabular telemetry grid (including Minetti **Grade Adjusted Pace**), proportional horizontal per-km **Splits** bars (fastest highlighted in `#FC4C02`), smooth filled `fl_chart` **Elevation Profile** and inverted **Pace Curve** with touch tooltips, `.gpx` export, and high-res **Share Card** PNG exporter (**Dark Card** & **Transparent Sticker** modes).
 - **You (Athlete Profile & Pro Progress):** Editable local athlete profile header (`Edit profile` / `Share profile`), **Year In Sport** banner, 4 sub-tabs (**Progress** with `This week` stats & `Past 12 weeks` `fl_chart` line chart, **Activities**, **Gallery**, **More**), plus full unlocked **Pro Analytics** (`Weekly`/`Monthly`/`Yearly` bars, Training Calendar, Personal Records, CTL/ATL/TSB Fitness & Freshness, and **Shoe Mileage Tracker** with >= 90% retirement alerts).
-- **First-launch preview:** Built-in **Load Sample Run** button in Settings populates realistic street-hugging runs, routes, personal segments, and shoes immediately.
 - **In-App Updates:** Automatic daily check (silent when offline) plus manual **Check for Updates** in Settings — fetches GitHub Releases, picks the best ABI-matched APK (`arm64-v8a`, `armeabi-v7a`, `x86_64`, or `universal`), downloads inside the app with live progress, and launches the native Android installer via `FileProvider`.
 
 ## Download & installation
@@ -66,7 +65,7 @@ lib/
 │   ├── theme/       # KadenColors (OLED #000000), KadenTypography (tabular numerals), KadenTheme
 │   ├── models/      # Activity, TrackPoint, Split, Shoe, SavedRoute, IntervalWorkout, Settings
 │   ├── services/    # GpsService, GpsFilter, AnalyticsEngine, GpxService, AppUpdateService, AudioCueService, ForegroundTracker
-│   ├── database/    # SqliteKadenDatabase (kaden.db), InMemoryKadenRepository, SampleDataFactory
+│   ├── database/    # SqliteKadenDatabase (kaden.db), InMemoryKadenRepository
 │   ├── providers/   # Riverpod 3 Notifier, locationProvider, appUpdateProvider & derived analytics providers
 │   └── widgets/     # StatBlock, KadenMapView, GpsStatusWidgets, AppUpdateSheet, YearInSportSheet, ActivityCard, SplitBarRow, KadenBottomNav, ShareCardWidget
 └── features/

@@ -1,8 +1,8 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:kaden/core/database/sample_data_factory.dart';
 import 'package:kaden/core/models/activity.dart';
 import 'package:kaden/core/models/shoe.dart';
 import 'package:kaden/core/services/analytics_engine.dart';
+import '../helpers/test_fixtures.dart';
 
 List<TrackPoint> _straightTrack({
   required double totalMeters,
@@ -58,7 +58,7 @@ void main() {
     });
 
     test('detectPersonalRecords detects 400m, 1K, 5K, 10K, and Half Marathon', () {
-      final dataset = SampleDataFactory.buildSampleDataset();
+      final dataset = TestFixtures.buildDataset();
       final prs = AnalyticsEngine.detectPersonalRecords(dataset.activities);
       final labels = prs.map((p) => p.label).toSet();
 

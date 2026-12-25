@@ -57,20 +57,6 @@ class _SettingsSheetState extends ConsumerState<SettingsSheet> {
     }
   }
 
-  Future<void> _loadSampleRun() async {
-    setState(() => _busy = true);
-    try {
-      await KadenDataActions(ref).loadSampleDataset();
-      if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Sample runs, routes & shoes loaded.')),
-        );
-      }
-    } finally {
-      if (mounted) setState(() => _busy = false);
-    }
-  }
-
   Future<void> _exportJsonBackup() async {
     setState(() => _busy = true);
     try {
@@ -252,16 +238,6 @@ class _SettingsSheetState extends ConsumerState<SettingsSheet> {
             Text('LOCAL DATA & PORTABILITY',
                 style: KadenTypography.statLabel(p.textSecondary)),
             const SizedBox(height: 10),
-            SizedBox(
-              width: double.infinity,
-              child: ElevatedButton.icon(
-                key: const Key('load_sample_run_button'),
-                onPressed: _busy ? null : _loadSampleRun,
-                icon: const Icon(Icons.auto_graph_rounded, size: 18),
-                label: const Text('Load Sample Run'),
-              ),
-            ),
-            const SizedBox(height: 8),
             SizedBox(
               width: double.infinity,
               child: OutlinedButton.icon(

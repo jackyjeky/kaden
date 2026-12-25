@@ -1139,7 +1139,7 @@ class _YouScreenState extends ConsumerState<YouScreen> {
               const SizedBox(height: 8),
               if (segments.isEmpty)
                 Text(
-                  'Load sample data or record repeating routes to compare personal segment efforts.',
+                  'Record repeating routes to track and compare your personal segment efforts.',
                   style: KadenTypography.bodyMuted(p.textSecondary),
                 )
               else

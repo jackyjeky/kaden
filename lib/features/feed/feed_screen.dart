@@ -28,21 +28,6 @@ class FeedScreen extends ConsumerStatefulWidget {
 class _FeedScreenState extends ConsumerState<FeedScreen> {
   _FeedFilter _filter = _FeedFilter.all;
   String _searchQuery = '';
-  bool _loadingSample = false;
-
-  Future<void> _loadSample() async {
-    setState(() => _loadingSample = true);
-    try {
-      await KadenDataActions(ref).loadSampleDataset();
-      if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Sample runs, routes & shoes loaded.')),
-        );
-      }
-    } finally {
-      if (mounted) setState(() => _loadingSample = false);
-    }
-  }
 
   Future<void> _importGpxActivity() async {
     try {
@@ -114,15 +99,6 @@ class _FeedScreenState extends ConsumerState<FeedScreen> {
                 onTap: () {
                   Navigator.of(ctx).pop();
                   _importGpxActivity();
-                },
-              ),
-              ListTile(
-                leading: Icon(Icons.auto_graph_rounded, color: p.textPrimary),
-                title: const Text('Load Sample Dataset'),
-                subtitle: const Text('Preview feed, charts, and routes'),
-                onTap: () {
-                  Navigator.of(ctx).pop();
-                  _loadSample();
                 },
               ),
             ],
@@ -642,7 +618,7 @@ class _FeedScreenState extends ConsumerState<FeedScreen> {
           ),
           const SizedBox(height: 6),
           Text(
-            'Record your first real GPS workout or load sample data to explore Kaden.',
+            'Start a live GPS workout or import an existing .gpx track to see your stats and splits.',
             style: KadenTypography.bodyMuted(p.textSecondary),
             textAlign: TextAlign.center,
           ),
@@ -660,15 +636,9 @@ class _FeedScreenState extends ConsumerState<FeedScreen> {
           SizedBox(
             width: double.infinity,
             child: OutlinedButton.icon(
-              onPressed: _loadingSample ? null : _loadSample,
-              icon: _loadingSample
-                  ? const SizedBox(
-                      width: 16,
-                      height: 16,
-                      child: CircularProgressIndicator(strokeWidth: 2),
-                    )
-                  : const Icon(Icons.auto_graph_rounded, size: 18),
-              label: const Text('Load Sample Run'),
+              onPressed: _importGpxActivity,
+              icon: const Icon(Icons.upload_file_rounded, size: 18),
+              label: const Text('Import .gpx Activity'),
             ),
           ),
         ],

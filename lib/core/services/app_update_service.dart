@@ -7,7 +7,7 @@ import 'package:path/path.dart' as p;
 import 'package:path_provider/path_provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-const String kKadenFallbackVersion = '2.1.1';
+const String kKadenFallbackVersion = '2.1.2';
 const String kKadenLatestReleaseApiUrl =
     'https://api.github.com/repos/jackyjeky/kaden/releases/latest';
 const String kKadenReleasesPageUrl =
