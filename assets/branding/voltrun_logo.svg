@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+  <rect width="512" height="512" rx="112" fill="#0D0F12"/>
+  <!-- 180-degree rotated Strava-inspired twin-chevron V mark -->
+  <!-- Primary bold downward V-chevron (Electric Volt) -->
+  <polygon points="104,126 256,404 408,126 330,126 256,264 182,126" fill="#C8FF00"/>
+  <!-- Secondary nested counter-chevron facet (Shaded Lime) -->
+  <polygon points="200,126 256,230 312,126 270,126 256,154 242,126" fill="#6FD600"/>
+  <!-- Dynamic offset inverted shadow chevron for depth -->
+  <polygon points="274,274 328,376 410,224 368,224 328,298 295,236" fill="#6FD600" opacity="0.92"/>
+</svg>
