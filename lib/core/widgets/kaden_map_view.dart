@@ -22,10 +22,10 @@ final Uint8List _kLightFallbackTileBytes = base64Decode(
   'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mN8+fLlfwAJhgP4J0oLAAAAAABJRU5ErkJggg==',
 );
 
-/// Authentic CartoDB Dark Matter / Voyager / OpenTopoMap view with zero ColorFilter
-/// matrix hacks, `userAgentPackageName: 'com.kaden.app'`, pace-colored routes,
-/// personal heatmap glow overlays, GPX breadcrumb guidance, and Strava-style
-/// blue/white live GPS location marker.
+/// Free, zero-API-key Esri World Dark Gray / World Street / World Topo map view
+/// with zero ColorFilter hacks, `userAgentPackageName: 'com.kaden.app'`,
+/// pace-colored routes, personal heatmap glow overlays, GPX breadcrumb
+/// guidance, and Strava-style blue/white live GPS location marker.
 class KadenMapView extends ConsumerWidget {
   final List<TrackPoint> primaryRoute;
   final List<PaceSegmentPolyline> paceSegments;
@@ -145,29 +145,35 @@ class KadenMapView extends ConsumerWidget {
     };
 
     final String urlTemplate;
-    final List<String> subdomains;
+    final String? referenceUrlTemplate;
+    final int maxNativeZoom;
     final Color bgColor;
     final Uint8List fallbackTileBytes;
 
     switch (resolvedStyle) {
       case KadenMapStyle.light:
         urlTemplate =
-            'https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}@2x.png';
-        subdomains = const ['a', 'b', 'c', 'd'];
+            'https://services.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}';
+        referenceUrlTemplate = null;
+        maxNativeZoom = 18;
         bgColor = const Color(0xFFE8EAED);
         fallbackTileBytes = _kLightFallbackTileBytes;
       case KadenMapStyle.terrain:
-        urlTemplate = 'https://tile.opentopomap.org/{z}/{x}/{y}.png';
-        subdomains = const [];
+        urlTemplate =
+            'https://services.arcgisonline.com/ArcGIS/rest/services/World_Topo_Map/MapServer/tile/{z}/{y}/{x}';
+        referenceUrlTemplate = null;
+        maxNativeZoom = 18;
         bgColor = p.isDark ? const Color(0xFF161618) : const Color(0xFFE8EAED);
         fallbackTileBytes =
             p.isDark ? _kDarkFallbackTileBytes : _kLightFallbackTileBytes;
       case KadenMapStyle.dark:
       case KadenMapStyle.auto:
         urlTemplate =
-            'https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}@2x.png';
-        subdomains = const ['a', 'b', 'c', 'd'];
-        bgColor = const Color(0xFF161618);
+            'https://services.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Base/MapServer/tile/{z}/{y}/{x}';
+        referenceUrlTemplate =
+            'https://services.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Reference/MapServer/tile/{z}/{y}/{x}';
+        maxNativeZoom = 16;
+        bgColor = const Color(0xFF222226);
         fallbackTileBytes = _kDarkFallbackTileBytes;
     }
 
@@ -390,9 +396,18 @@ class KadenMapView extends ConsumerWidget {
             if (!disableTiles)
               TileLayer(
                 urlTemplate: urlTemplate,
-                subdomains: subdomains,
+                subdomains: const [],
+                maxNativeZoom: maxNativeZoom,
                 userAgentPackageName: 'com.kaden.app',
                 errorImage: MemoryImage(fallbackTileBytes),
+                tileDisplay: const TileDisplay.instantaneous(),
+              ),
+            if (!disableTiles && referenceUrlTemplate != null)
+              TileLayer(
+                urlTemplate: referenceUrlTemplate,
+                subdomains: const [],
+                maxNativeZoom: maxNativeZoom,
+                userAgentPackageName: 'com.kaden.app',
                 tileDisplay: const TileDisplay.instantaneous(),
               ),
             if (polylines.isNotEmpty) PolylineLayer(polylines: polylines),

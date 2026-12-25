@@ -130,7 +130,7 @@ class _WorkoutHubScreenState extends ConsumerState<WorkoutHubScreen> {
             padding: const EdgeInsets.only(right: 14),
             child: Center(
               child: ConstrainedBox(
-                constraints: const BoxConstraints(maxWidth: 160),
+                constraints: const BoxConstraints(maxWidth: 210),
                 child: GpsStatusPill(
                   gpsState: gpsState,
                   onTap: () => ref.read(locationProvider.notifier).retry(),

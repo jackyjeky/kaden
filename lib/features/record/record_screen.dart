@@ -263,36 +263,43 @@ class _RecordScreenState extends ConsumerState<RecordScreen>
                               ),
                               const SizedBox(width: 8),
                             ],
-                            Flexible(
-                              child: GpsStatusPill(
-                                gpsState: gpsState,
-                                indoorSim: rec.indoorSim,
-                                onTap: () => _recenter(rec, gpsState),
+                            Expanded(
+                              child: Row(
+                                children: [
+                                  Flexible(
+                                    child: GpsStatusPill(
+                                      gpsState: gpsState,
+                                      indoorSim: rec.indoorSim,
+                                      onTap: () => _recenter(rec, gpsState),
+                                    ),
+                                  ),
+                                  if (rec.autoPausedNow) ...[
+                                    const SizedBox(width: 6),
+                                    Container(
+                                      padding: const EdgeInsets.symmetric(
+                                        horizontal: 9,
+                                        vertical: 6,
+                                      ),
+                                      decoration: BoxDecoration(
+                                        color: KadenColors.warning,
+                                        borderRadius:
+                                            BorderRadius.circular(999),
+                                      ),
+                                      child: const Text(
+                                        'AUTO-PAUSED',
+                                        style: TextStyle(
+                                          fontSize: 10,
+                                          fontWeight: FontWeight.w800,
+                                          letterSpacing: 0.5,
+                                          color: Colors.black,
+                                        ),
+                                      ),
+                                    ),
+                                  ],
+                                ],
                               ),
                             ),
-                            if (rec.autoPausedNow) ...[
-                              const SizedBox(width: 6),
-                              Container(
-                                padding: const EdgeInsets.symmetric(
-                                  horizontal: 9,
-                                  vertical: 6,
-                                ),
-                                decoration: BoxDecoration(
-                                  color: KadenColors.warning,
-                                  borderRadius: BorderRadius.circular(999),
-                                ),
-                                child: const Text(
-                                  'AUTO-PAUSED',
-                                  style: TextStyle(
-                                    fontSize: 10,
-                                    fontWeight: FontWeight.w800,
-                                    letterSpacing: 0.5,
-                                    color: Colors.black,
-                                  ),
-                                ),
-                              ),
-                            ],
-                            const Spacer(),
+                            const SizedBox(width: 8),
                             Material(
                               color: p.surface.withValues(alpha: 0.94),
                               shape: CircleBorder(
