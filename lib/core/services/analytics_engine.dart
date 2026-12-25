@@ -530,4 +530,159 @@ class AnalyticsEngine {
     segments.add(PaceSegmentPolyline(points: currentPts, color: currentColor));
     return segments;
   }
+
+  /// Computes the local weekly streak count and the 7-day strip (Mon..Sun) for the current week.
+  static StreakInfo computeStreakInfo(
+    List<Activity> activities, {
+    DateTime? now,
+  }) {
+    final ref = now ?? DateTime.now();
+    final today = DateTime(ref.year, ref.month, ref.day);
+    final weekStart = today.subtract(Duration(days: today.weekday - 1));
+    const letters = ['M', 'T', 'W', 'T', 'F', 'S', 'S'];
+
+    final activeDateKeys = <DateTime>{};
+    final activeWeeks = <DateTime>{};
+    for (final act in activities) {
+      final local = act.startedAt.toLocal();
+      final day = DateTime(local.year, local.month, local.day);
+      activeDateKeys.add(day);
+      activeWeeks.add(day.subtract(Duration(days: day.weekday - 1)));
+    }
+
+    int runsThisWeek = 0;
+    final weekDays = List<StreakDayInfo>.generate(7, (i) {
+      final day = weekStart.add(Duration(days: i));
+      final hasRun = activeDateKeys.contains(day);
+      if (hasRun) runsThisWeek++;
+      return StreakDayInfo(
+        date: day,
+        dayLetter: letters[i],
+        dayNumber: day.day,
+        hasRun: hasRun,
+        isToday: day == today,
+      );
+    });
+
+    // Count consecutive active weeks ending at current week (or previous week if today/this week has none yet).
+    int streak = 0;
+    DateTime cursor = activeWeeks.contains(weekStart)
+        ? weekStart
+        : weekStart.subtract(const Duration(days: 7));
+    while (activeWeeks.contains(cursor)) {
+      streak++;
+      cursor = cursor.subtract(const Duration(days: 7));
+    }
+
+    return StreakInfo(
+      currentStreakWeeks: streak,
+      weekDays: weekDays,
+      runsThisWeek: runsThisWeek,
+    );
+  }
+
+  /// Aggregates the past 12 weeks (oldest -> latest) for the Strava-style line chart.
+  static List<WeeklyProgressPoint> computeWeeklyProgress12Weeks(
+    List<Activity> activities, {
+    ActivityType? filterType,
+    DateTime? now,
+  }) {
+    final ref = now ?? DateTime.now();
+    final today = DateTime(ref.year, ref.month, ref.day);
+    final currentWeekStart = today.subtract(Duration(days: today.weekday - 1));
+
+    final filtered = filterType == null
+        ? activities
+        : activities.where((a) => a.type == filterType).toList();
+
+    final points = <WeeklyProgressPoint>[];
+    for (int w = 11; w >= 0; w--) {
+      final start = currentWeekStart.subtract(Duration(days: w * 7));
+      final end = start.add(const Duration(days: 7));
+      double km = 0.0;
+      int movingSec = 0;
+      double elevM = 0.0;
+      int count = 0;
+      for (final act in filtered) {
+        final local = act.startedAt.toLocal();
+        final day = DateTime(local.year, local.month, local.day);
+        if (!day.isBefore(start) && day.isBefore(end)) {
+          km += act.distanceM / 1000.0;
+          movingSec += act.movingTimeSec;
+          elevM += act.elevationGainM;
+          count++;
+        }
+      }
+      points.add(
+        WeeklyProgressPoint(
+          weekStart: start,
+          distanceKm: km,
+          movingTimeSec: movingSec,
+          elevationGainM: elevM,
+          activityCount: count,
+        ),
+      );
+    }
+    return points;
+  }
+
+  /// Computes a 100% free local "Year In Sport" recap summary for the given year.
+  static YearInSportSummary computeYearInSport(
+    List<Activity> activities, {
+    int? year,
+  }) {
+    final targetYear = year ?? DateTime.now().year;
+    final inYear =
+        activities.where((a) => a.startedAt.toLocal().year == targetYear).toList();
+
+    double totalKm = 0.0;
+    int totalMovingSec = 0;
+    double totalElevM = 0.0;
+    double longestKm = 0.0;
+    String longestTitle = '—';
+    double fastestPace = 0.0;
+    final activeDays = <DateTime>{};
+    final sportCounts = <ActivityType, int>{};
+
+    for (final act in inYear) {
+      final km = act.distanceM / 1000.0;
+      totalKm += km;
+      totalMovingSec += act.movingTimeSec;
+      totalElevM += act.elevationGainM;
+      final local = act.startedAt.toLocal();
+      activeDays.add(DateTime(local.year, local.month, local.day));
+      sportCounts[act.type] = (sportCounts[act.type] ?? 0) + 1;
+      if (km > longestKm) {
+        longestKm = km;
+        longestTitle = act.title;
+      }
+      if (act.avgPaceSecPerKm > 0 &&
+          (fastestPace == 0.0 || act.avgPaceSecPerKm < fastestPace)) {
+        fastestPace = act.avgPaceSecPerKm;
+      }
+    }
+
+    ActivityType topSport = ActivityType.run;
+    int maxCount = -1;
+    sportCounts.forEach((k, v) {
+      if (v > maxCount) {
+        maxCount = v;
+        topSport = k;
+      }
+    });
+
+    return YearInSportSummary(
+      year: targetYear,
+      totalDistanceKm: totalKm,
+      totalRuns: inYear.length,
+      totalMovingTimeSec: totalMovingSec,
+      totalElevationGainM: totalElevM,
+      longestRunKm: longestKm,
+      longestRunTitle: longestTitle,
+      fastestPaceSecPerKm: fastestPace,
+      activeDays: activeDays.length,
+      topSport: topSport,
+      prs: detectPersonalRecords(inYear),
+    );
+  }
 }

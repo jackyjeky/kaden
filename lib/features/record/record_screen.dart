@@ -5,14 +5,17 @@ import 'package:material_ui/material_ui.dart';
 import '../../core/models/activity.dart';
 import '../../core/providers/kaden_providers.dart';
 import '../../core/services/formatters.dart';
+import '../../core/services/gps_service.dart';
 import '../../core/theme/kaden_colors.dart';
 import '../../core/theme/kaden_theme.dart';
 import '../../core/theme/kaden_typography.dart';
+import '../../core/widgets/gps_status_widgets.dart';
 import '../../core/widgets/kaden_map_view.dart';
 import '../../core/widgets/stat_block.dart';
 import '../activity_detail/activity_detail_screen.dart';
 import 'record_controller.dart';
 
+/// Full-Screen Live GPS Recording Cockpit (OLED black bottom half + live CartoDB map).
 class RecordScreen extends ConsumerStatefulWidget {
   const RecordScreen({super.key});
 
@@ -24,6 +27,8 @@ class _RecordScreenState extends ConsumerState<RecordScreen>
     with SingleTickerProviderStateMixin {
   final MapController _mapController = MapController();
   late final AnimationController _holdCtrl;
+  bool _followUser = true;
+  bool _hasSnappedToGps = false;
 
   @override
   void initState() {
@@ -37,12 +42,27 @@ class _RecordScreenState extends ConsumerState<RecordScreen>
           _openSaveSheet();
         }
       });
+
+    // Immediately trigger hardware GPS permission & streaming on screen open.
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) {
+        ref.read(locationProvider.notifier).ensureStarted();
+      }
+    });
   }
 
   @override
   void dispose() {
     _holdCtrl.dispose();
     super.dispose();
+  }
+
+  void _safeMove(LatLng target, double zoom) {
+    try {
+      _mapController.move(target, zoom);
+    } catch (_) {
+      // Safe guard before map controller attaches on first frame.
+    }
   }
 
   Future<void> _openSaveSheet() async {
@@ -63,6 +83,10 @@ class _RecordScreenState extends ConsumerState<RecordScreen>
     if (result != null && result.isNotEmpty) {
       await ref.read(recordControllerProvider.notifier).finishAndReset();
       if (!mounted) return;
+      ref.read(activeWorkoutProvider.notifier).select(null);
+      if (Navigator.of(context).canPop()) {
+        Navigator.of(context).pop();
+      }
       ref.read(selectedTabProvider.notifier).select(0);
       Navigator.of(context).push(
         MaterialPageRoute<void>(
@@ -72,14 +96,25 @@ class _RecordScreenState extends ConsumerState<RecordScreen>
     }
   }
 
-  void _recenter(RecordState state) {
+  void _recenter(RecordState state, GpsLocationState gpsState) {
+    setState(() => _followUser = true);
     final breadcrumb = ref.read(activeBreadcrumbRouteProvider);
-    if (state.points.isNotEmpty) {
+    if (state.indoorSim && state.points.isNotEmpty) {
       final last = state.points.last;
-      _mapController.move(LatLng(last.lat, last.lng), 16.0);
+      _safeMove(LatLng(last.lat, last.lng), 16.0);
+    } else if (gpsState.position != null) {
+      _safeMove(
+        LatLng(gpsState.position!.lat, gpsState.position!.lng),
+        16.0,
+      );
+    } else if (state.points.isNotEmpty) {
+      final last = state.points.last;
+      _safeMove(LatLng(last.lat, last.lng), 16.0);
     } else if (breadcrumb != null && breadcrumb.points.isNotEmpty) {
       final first = breadcrumb.points.first;
-      _mapController.move(LatLng(first.lat, first.lng), 14.8);
+      _safeMove(LatLng(first.lat, first.lng), 14.8);
+    } else {
+      ref.read(locationProvider.notifier).retry();
     }
   }
 
@@ -89,29 +124,70 @@ class _RecordScreenState extends ConsumerState<RecordScreen>
     final rec = ref.watch(recordControllerProvider);
     final ctrl = ref.read(recordControllerProvider.notifier);
     final settings = ref.watch(settingsProvider);
+    final gpsState = ref.watch(locationProvider);
     final breadcrumb = ref.watch(activeBreadcrumbRouteProvider);
+    final activeWorkout = ref.watch(activeWorkoutProvider);
+    final canPop = Navigator.of(context).canPop();
 
-    final gpsLabel = rec.indoorSim
-        ? 'Indoor Sim'
-        : rec.hasGpsLock
-            ? 'GPS ±${rec.gpsAccuracyM.round()}m'
-            : 'GPS Ready';
+    // Snap map camera on first real GPS fix and while follow-mode is active.
+    ref.listen<GpsLocationState>(locationProvider, (prev, next) {
+      if (rec.indoorSim) return;
+      if (next.position != null && (!_hasSnappedToGps || _followUser)) {
+        _hasSnappedToGps = true;
+        _safeMove(LatLng(next.position!.lat, next.position!.lng), 16.0);
+      }
+    });
 
-    final gpsColor = rec.indoorSim
-        ? KadenColors.warning
-        : rec.hasGpsLock
-            ? KadenColors.success
-            : p.textSecondary;
+    // When Indoor Sim is active, follow simulated coordinates.
+    ref.listen<RecordState>(recordControllerProvider, (prev, next) {
+      if (next.indoorSim &&
+          next.points.isNotEmpty &&
+          _followUser &&
+          (prev == null || prev.points.length != next.points.length)) {
+        final last = next.points.last;
+        _safeMove(LatLng(last.lat, last.lng), 16.0);
+      }
+    });
+
+    // Determine live blue/white marker position truthfully:
+    // - If Indoor Sim ON and recording: simulated track point
+    // - Otherwise: ONLY real hardware GPS coordinate (never fake Jakarta!)
+    final TrackPoint? liveMarker = rec.indoorSim && rec.points.isNotEmpty
+        ? rec.points.last
+        : (gpsState.position != null
+            ? TrackPoint(
+                lat: gpsState.position!.lat,
+                lng: gpsState.position!.lng,
+                elevationM: gpsState.position!.elevationM,
+                timestampSec: rec.elapsedTimeSec,
+                accuracyM: gpsState.position!.accuracyM,
+              )
+            : null);
 
     final displayedPace = rec.phase == RecordingPhase.recording &&
             rec.currentPaceSecPerKm > 0
         ? rec.currentPaceSecPerKm
         : rec.avgPaceSecPerKm;
 
+    // Active structured workout cue
+    String? activeCueText;
+    if (activeWorkout != null && activeWorkout.steps.isNotEmpty) {
+      int acc = 0;
+      for (final step in activeWorkout.steps) {
+        acc += step.durationSec;
+        if (rec.movingTimeSec < acc) {
+          activeCueText = '${step.label}: ${step.cueText}';
+          break;
+        }
+      }
+      activeCueText ??= 'Workout complete — cool down & save!';
+    }
+
     return Scaffold(
+      backgroundColor: p.scaffold,
       body: Column(
         children: [
-          // Top half: Live outdoor map
+          // Top half: Live CartoDB Dark Matter map centered on real GPS dot
           Expanded(
             flex: 5,
             child: Stack(
@@ -121,8 +197,17 @@ class _RecordScreenState extends ConsumerState<RecordScreen>
                     mapController: _mapController,
                     primaryRoute: rec.points,
                     breadcrumbRoute: breadcrumb?.points ?? const [],
-                    livePosition: rec.points.isNotEmpty ? rec.points.last : null,
+                    livePosition: liveMarker,
                     showEndpoints: false,
+                    initialZoom: 16.0,
+                    fallbackCenter: liveMarker != null
+                        ? LatLng(liveMarker.lat, liveMarker.lng)
+                        : null,
+                    onUserPositionDrag: () {
+                      if (_followUser) {
+                        setState(() => _followUser = false);
+                      }
+                    },
                     fitPadding: const EdgeInsets.all(28),
                   ),
                 ),
@@ -130,90 +215,106 @@ class _RecordScreenState extends ConsumerState<RecordScreen>
                   bottom: false,
                   child: Padding(
                     padding: const EdgeInsets.fromLTRB(12, 10, 12, 0),
-                    child: Row(
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Container(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 11,
-                            vertical: 6,
-                          ),
-                          decoration: BoxDecoration(
-                            color: p.surface.withValues(alpha: 0.94),
-                            borderRadius: BorderRadius.circular(999),
-                            border: Border.all(color: p.border, width: 1),
-                          ),
-                          child: Row(
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              Container(
-                                width: 8,
-                                height: 8,
-                                decoration: BoxDecoration(
-                                  color: gpsColor,
-                                  shape: BoxShape.circle,
+                        Row(
+                          children: [
+                            if (canPop) ...[
+                              Material(
+                                color: p.surface.withValues(alpha: 0.94),
+                                shape: CircleBorder(
+                                  side: BorderSide(color: p.border, width: 1),
+                                ),
+                                child: InkWell(
+                                  customBorder: const CircleBorder(),
+                                  onTap: () => Navigator.of(context).pop(),
+                                  child: SizedBox(
+                                    width: 38,
+                                    height: 38,
+                                    child: Icon(
+                                      Icons.keyboard_arrow_down_rounded,
+                                      size: 22,
+                                      color: p.textPrimary,
+                                    ),
+                                  ),
                                 ),
                               ),
+                              const SizedBox(width: 8),
+                            ],
+                            Flexible(
+                              child: GpsStatusPill(
+                                gpsState: gpsState,
+                                indoorSim: rec.indoorSim,
+                                onTap: () => _recenter(rec, gpsState),
+                              ),
+                            ),
+                            if (rec.autoPausedNow) ...[
                               const SizedBox(width: 6),
-                              Text(
-                                gpsLabel,
-                                style: KadenTypography.tabular(
-                                  TextStyle(
-                                    fontSize: 12,
-                                    fontWeight: FontWeight.w700,
-                                    color: p.textPrimary,
+                              Container(
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 9,
+                                  vertical: 6,
+                                ),
+                                decoration: BoxDecoration(
+                                  color: KadenColors.warning,
+                                  borderRadius: BorderRadius.circular(999),
+                                ),
+                                child: const Text(
+                                  'AUTO-PAUSED',
+                                  style: TextStyle(
+                                    fontSize: 10,
+                                    fontWeight: FontWeight.w800,
+                                    letterSpacing: 0.5,
+                                    color: Colors.black,
                                   ),
                                 ),
                               ),
                             ],
-                          ),
-                        ),
-                        if (rec.autoPausedNow) ...[
-                          const SizedBox(width: 8),
-                          Container(
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 10,
-                              vertical: 6,
-                            ),
-                            decoration: BoxDecoration(
-                              color: KadenColors.warning,
-                              borderRadius: BorderRadius.circular(999),
-                            ),
-                            child: const Text(
-                              'AUTO-PAUSED',
-                              style: TextStyle(
-                                fontSize: 10,
-                                fontWeight: FontWeight.w800,
-                                letterSpacing: 0.6,
-                                color: Colors.black,
+                            const Spacer(),
+                            Material(
+                              color: p.surface.withValues(alpha: 0.94),
+                              shape: CircleBorder(
+                                side: BorderSide(color: p.border, width: 1),
+                              ),
+                              child: InkWell(
+                                customBorder: const CircleBorder(),
+                                onTap: () => _recenter(rec, gpsState),
+                                child: SizedBox(
+                                  width: 38,
+                                  height: 38,
+                                  child: Icon(
+                                    Icons.my_location_rounded,
+                                    size: 18,
+                                    color: _followUser
+                                        ? KadenColors.locationBlue
+                                        : p.textPrimary,
+                                  ),
+                                ),
                               ),
                             ),
+                          ],
+                        ),
+                        if (!rec.indoorSim && gpsState.needsAction) ...[
+                          const SizedBox(height: 8),
+                          GpsPermissionBanner(
+                            gpsState: gpsState,
+                            onOpenLocationSettings: () => ref
+                                .read(locationProvider.notifier)
+                                .openLocationSettings(),
+                            onOpenAppSettings: () => ref
+                                .read(locationProvider.notifier)
+                                .openAppSettings(),
+                            onRetry: () =>
+                                ref.read(locationProvider.notifier).retry(),
                           ),
                         ],
-                        const Spacer(),
-                        Material(
-                          color: p.surface.withValues(alpha: 0.94),
-                          shape: CircleBorder(
-                            side: BorderSide(color: p.border, width: 1),
-                          ),
-                          child: InkWell(
-                            customBorder: const CircleBorder(),
-                            onTap: () => _recenter(rec),
-                            child: SizedBox(
-                              width: 38,
-                              height: 38,
-                              child: Icon(
-                                Icons.my_location_rounded,
-                                size: 18,
-                                color: p.textPrimary,
-                              ),
-                            ),
-                          ),
-                        ),
                       ],
                     ),
                   ),
                 ),
-                if (breadcrumb != null)
+                if (activeCueText != null || breadcrumb != null)
                   Positioned(
                     left: 12,
                     bottom: 10,
@@ -221,27 +322,33 @@ class _RecordScreenState extends ConsumerState<RecordScreen>
                     child: Container(
                       padding: const EdgeInsets.symmetric(
                         horizontal: 12,
-                        vertical: 7,
+                        vertical: 8,
                       ),
                       decoration: BoxDecoration(
                         color: p.surface.withValues(alpha: 0.95),
-                        borderRadius: BorderRadius.circular(10),
+                        borderRadius: BorderRadius.circular(12),
                         border: Border.all(
-                          color: KadenColors.routeGuide,
+                          color: activeCueText != null
+                              ? KadenColors.workoutBlue
+                              : KadenColors.routeGuide,
                           width: 1,
                         ),
                       ),
                       child: Row(
                         children: [
-                          const Icon(
-                            Icons.alt_route_rounded,
-                            color: KadenColors.routeGuide,
+                          Icon(
+                            activeCueText != null
+                                ? Icons.bolt_rounded
+                                : Icons.alt_route_rounded,
+                            color: activeCueText != null
+                                ? KadenColors.workoutLightBlue
+                                : KadenColors.routeGuide,
                             size: 16,
                           ),
                           const SizedBox(width: 6),
                           Expanded(
                             child: Text(
-                              'Guide: ${breadcrumb.name}',
+                              activeCueText ?? 'Guide: ${breadcrumb!.name}',
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
                               style: TextStyle(
@@ -252,9 +359,17 @@ class _RecordScreenState extends ConsumerState<RecordScreen>
                             ),
                           ),
                           InkWell(
-                            onTap: () => ref
-                                .read(activeBreadcrumbRouteProvider.notifier)
-                                .select(null),
+                            onTap: () {
+                              if (activeCueText != null) {
+                                ref
+                                    .read(activeWorkoutProvider.notifier)
+                                    .select(null);
+                              } else {
+                                ref
+                                    .read(activeBreadcrumbRouteProvider.notifier)
+                                    .select(null);
+                              }
+                            },
                             child: Icon(
                               Icons.close_rounded,
                               size: 16,
@@ -268,236 +383,239 @@ class _RecordScreenState extends ConsumerState<RecordScreen>
               ],
             ),
           ),
-          // Bottom half: High-contrast outdoor cockpit
+          // Bottom half: Pure OLED Black Live Telemetry Cockpit
           Expanded(
             flex: 6,
             child: Container(
               width: double.infinity,
               decoration: BoxDecoration(
-                color: p.surface,
+                color: p.scaffold,
                 border: Border(top: BorderSide(color: p.border, width: 1)),
               ),
-              child: LayoutBuilder(
-                builder: (context, constraints) {
-                  return SingleChildScrollView(
-                    padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
-                    child: ConstrainedBox(
-                      constraints: BoxConstraints(
-                        minHeight: (constraints.maxHeight - 24).clamp(0, 9999),
-                      ),
-                      child: Column(
-                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                        children: [
-                          if (rec.errorMessage != null)
-                            Container(
-                              width: double.infinity,
-                              margin: const EdgeInsets.only(bottom: 8),
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: 10,
-                                vertical: 6,
-                              ),
-                              decoration: BoxDecoration(
-                                color: p.accentSoft,
-                                borderRadius: BorderRadius.circular(8),
-                                border: Border.all(
-                                  color: KadenColors.primaryOrange,
+              child: SafeArea(
+                top: false,
+                child: LayoutBuilder(
+                  builder: (context, constraints) {
+                    return SingleChildScrollView(
+                      padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
+                      child: ConstrainedBox(
+                        constraints: BoxConstraints(
+                          minHeight: (constraints.maxHeight - 24).clamp(0, 9999),
+                        ),
+                        child: Column(
+                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                          children: [
+                            if (rec.errorMessage != null && !gpsState.needsAction)
+                              Container(
+                                width: double.infinity,
+                                margin: const EdgeInsets.only(bottom: 8),
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 10,
+                                  vertical: 6,
                                 ),
-                              ),
-                              child: Row(
-                                children: [
-                                  const Icon(
-                                    Icons.warning_amber_rounded,
-                                    size: 16,
+                                decoration: BoxDecoration(
+                                  color: p.accentSoft,
+                                  borderRadius: BorderRadius.circular(10),
+                                  border: Border.all(
                                     color: KadenColors.primaryOrange,
                                   ),
-                                  const SizedBox(width: 6),
-                                  Expanded(
-                                    child: Text(
-                                      rec.errorMessage!,
-                                      maxLines: 2,
-                                      overflow: TextOverflow.ellipsis,
-                                      style: TextStyle(
-                                        fontSize: 11,
-                                        fontWeight: FontWeight.w600,
-                                        color: p.textPrimary,
+                                ),
+                                child: Row(
+                                  children: [
+                                    const Icon(
+                                      Icons.warning_amber_rounded,
+                                      size: 16,
+                                      color: KadenColors.primaryOrange,
+                                    ),
+                                    const SizedBox(width: 6),
+                                    Expanded(
+                                      child: Text(
+                                        rec.errorMessage!,
+                                        maxLines: 2,
+                                        overflow: TextOverflow.ellipsis,
+                                        style: TextStyle(
+                                          fontSize: 11,
+                                          fontWeight: FontWeight.w600,
+                                          color: p.textPrimary,
+                                        ),
                                       ),
                                     ),
-                                  ),
-                                  IconButton(
-                                    padding: EdgeInsets.zero,
-                                    constraints: const BoxConstraints(),
-                                    icon: Icon(
-                                      Icons.close,
-                                      size: 16,
-                                      color: p.textSecondary,
-                                    ),
-                                    onPressed: ctrl.clearError,
-                                  ),
-                                ],
-                              ),
-                            ),
-                          // Hero moving time
-                          StatBlock(
-                            value: KadenFormatters.duration(rec.movingTimeSec),
-                            label: 'Moving Time',
-                            size: StatBlockSize.hero,
-                            alignment: CrossAxisAlignment.center,
-                          ),
-                          const SizedBox(height: 10),
-                          // 3-column tabular metrics
-                          Row(
-                            children: [
-                              Expanded(
-                                child: StatBlock(
-                                  value: KadenFormatters.distanceValue(
-                                    rec.distanceM,
-                                    settings.unit,
-                                  ),
-                                  unit: settings.unit.shortLabel,
-                                  label: 'Distance',
-                                  size: StatBlockSize.card,
-                                  alignment: CrossAxisAlignment.center,
-                                ),
-                              ),
-                              Expanded(
-                                child: StatBlock(
-                                  value: KadenFormatters.pace(
-                                    displayedPace,
-                                    settings.unit,
-                                  ),
-                                  unit: '/${settings.unit.shortLabel}',
-                                  label: rec.phase == RecordingPhase.recording &&
-                                          rec.currentPaceSecPerKm > 0
-                                      ? 'Curr Pace'
-                                      : 'Avg Pace',
-                                  size: StatBlockSize.card,
-                                  alignment: CrossAxisAlignment.center,
-                                ),
-                              ),
-                              Expanded(
-                                child: StatBlock(
-                                  value: KadenFormatters.elevation(
-                                    rec.elevationGainM,
-                                    settings.unit,
-                                    signed: true,
-                                  ),
-                                  label: 'Elevation',
-                                  size: StatBlockSize.card,
-                                  alignment: CrossAxisAlignment.center,
-                                ),
-                              ),
-                            ],
-                          ),
-                          const SizedBox(height: 10),
-                          // Toggle pills row
-                          Wrap(
-                            spacing: 6,
-                            runSpacing: 6,
-                            alignment: WrapAlignment.center,
-                            children: [
-                              _togglePill(
-                                label: 'Auto-Pause',
-                                icon: Icons.pause_circle_outline_rounded,
-                                active: settings.autoPauseEnabled,
-                                onTap: () => ref
-                                    .read(settingsProvider.notifier)
-                                    .setAutoPause(!settings.autoPauseEnabled),
-                                p: p,
-                              ),
-                              _togglePill(
-                                label: 'Audio',
-                                icon: settings.audioCuesEnabled
-                                    ? Icons.volume_up_rounded
-                                    : Icons.volume_off_rounded,
-                                active: settings.audioCuesEnabled,
-                                onTap: () => ref
-                                    .read(settingsProvider.notifier)
-                                    .setAudioCues(!settings.audioCuesEnabled),
-                                p: p,
-                              ),
-                              _togglePill(
-                                label: 'Indoor Sim',
-                                icon: Icons.speed_rounded,
-                                active: rec.indoorSim,
-                                onTap: rec.isActive
-                                    ? null
-                                    : () => ctrl.setIndoorSim(!rec.indoorSim),
-                                p: p,
-                              ),
-                              if (rec.laps.isNotEmpty)
-                                Container(
-                                  padding: const EdgeInsets.symmetric(
-                                    horizontal: 9,
-                                    vertical: 5,
-                                  ),
-                                  decoration: BoxDecoration(
-                                    color: p.surfaceElevated,
-                                    borderRadius: BorderRadius.circular(999),
-                                    border: Border.all(color: p.border),
-                                  ),
-                                  child: Text(
-                                    'LAPS: ${rec.laps.length}',
-                                    style: KadenTypography.tabular(
-                                      TextStyle(
-                                        fontSize: 11,
-                                        fontWeight: FontWeight.w700,
+                                    IconButton(
+                                      padding: EdgeInsets.zero,
+                                      constraints: const BoxConstraints(),
+                                      icon: Icon(
+                                        Icons.close,
+                                        size: 16,
                                         color: p.textSecondary,
                                       ),
+                                      onPressed: ctrl.clearError,
                                     ),
-                                  ),
+                                  ],
                                 ),
-                            ],
-                          ),
-                          const SizedBox(height: 12),
-                          // Primary control bar
-                          if (!rec.isActive)
-                            _circleAction(
-                              key: const Key('record_start_button'),
-                              diameter: 74,
-                              color: KadenColors.primaryOrange,
-                              icon: Icons.play_arrow_rounded,
-                              iconSize: 36,
-                              label: 'START',
-                              onTap: ctrl.start,
-                            )
-                          else
+                              ),
+                            // Huge centered MOVING TIME
+                            StatBlock(
+                              value: KadenFormatters.duration(rec.movingTimeSec),
+                              label: 'MOVING TIME',
+                              size: StatBlockSize.hero,
+                              alignment: CrossAxisAlignment.center,
+                            ),
+                            const SizedBox(height: 10),
+                            // 3-column tabular stats (DISTANCE, AVG PACE, ELEVATION)
                             Row(
-                              mainAxisAlignment: MainAxisAlignment.spaceEvenly,
                               children: [
-                                _secondaryCircle(
-                                  key: const Key('record_lap_button'),
-                                  icon: Icons.flag_outlined,
-                                  label: 'LAP',
-                                  onTap: ctrl.recordLap,
-                                  p: p,
-                                ),
-                                _circleAction(
-                                  key: Key(
-                                    rec.phase == RecordingPhase.recording
-                                        ? 'record_pause_button'
-                                        : 'record_resume_button',
+                                Expanded(
+                                  child: StatBlock(
+                                    value: KadenFormatters.distanceValue(
+                                      rec.distanceM,
+                                      settings.unit,
+                                    ),
+                                    unit: settings.unit.shortLabel,
+                                    label: 'DISTANCE',
+                                    size: StatBlockSize.card,
+                                    alignment: CrossAxisAlignment.center,
                                   ),
-                                  diameter: 72,
-                                  color: KadenColors.primaryOrange,
-                                  icon: rec.phase == RecordingPhase.recording
-                                      ? Icons.pause_rounded
-                                      : Icons.play_arrow_rounded,
-                                  iconSize: 34,
-                                  label: rec.phase == RecordingPhase.recording
-                                      ? 'PAUSE'
-                                      : 'RESUME',
-                                  onTap: rec.phase == RecordingPhase.recording
-                                      ? ctrl.pause
-                                      : ctrl.resume,
                                 ),
-                                _holdToStopControl(p),
+                                Expanded(
+                                  child: StatBlock(
+                                    value: KadenFormatters.pace(
+                                      displayedPace,
+                                      settings.unit,
+                                    ),
+                                    unit: '/${settings.unit.shortLabel}',
+                                    label: rec.phase == RecordingPhase.recording &&
+                                            rec.currentPaceSecPerKm > 0
+                                        ? 'CURR PACE'
+                                        : 'AVG PACE',
+                                    size: StatBlockSize.card,
+                                    alignment: CrossAxisAlignment.center,
+                                  ),
+                                ),
+                                Expanded(
+                                  child: StatBlock(
+                                    value: KadenFormatters.elevation(
+                                      rec.elevationGainM,
+                                      settings.unit,
+                                      signed: true,
+                                    ),
+                                    label: 'ELEVATION',
+                                    size: StatBlockSize.card,
+                                    alignment: CrossAxisAlignment.center,
+                                  ),
+                                ),
                               ],
                             ),
-                        ],
+                            const SizedBox(height: 10),
+                            // Compact toggle pills (Auto-Pause, Audio, Indoor Sim)
+                            Wrap(
+                              spacing: 6,
+                              runSpacing: 6,
+                              alignment: WrapAlignment.center,
+                              children: [
+                                _togglePill(
+                                  label: 'Auto-Pause',
+                                  icon: Icons.pause_circle_outline_rounded,
+                                  active: settings.autoPauseEnabled,
+                                  onTap: () => ref
+                                      .read(settingsProvider.notifier)
+                                      .setAutoPause(!settings.autoPauseEnabled),
+                                  p: p,
+                                ),
+                                _togglePill(
+                                  label: 'Audio',
+                                  icon: settings.audioCuesEnabled
+                                      ? Icons.volume_up_rounded
+                                      : Icons.volume_off_rounded,
+                                  active: settings.audioCuesEnabled,
+                                  onTap: () => ref
+                                      .read(settingsProvider.notifier)
+                                      .setAudioCues(!settings.audioCuesEnabled),
+                                  p: p,
+                                ),
+                                _togglePill(
+                                  label: 'Indoor Sim',
+                                  icon: Icons.speed_rounded,
+                                  active: rec.indoorSim,
+                                  onTap: rec.isActive
+                                      ? null
+                                      : () => ctrl.setIndoorSim(!rec.indoorSim),
+                                  p: p,
+                                ),
+                                if (rec.laps.isNotEmpty)
+                                  Container(
+                                    padding: const EdgeInsets.symmetric(
+                                      horizontal: 9,
+                                      vertical: 5,
+                                    ),
+                                    decoration: BoxDecoration(
+                                      color: p.surfaceElevated,
+                                      borderRadius: BorderRadius.circular(999),
+                                      border: Border.all(color: p.border),
+                                    ),
+                                    child: Text(
+                                      'LAPS: ${rec.laps.length}',
+                                      style: KadenTypography.tabular(
+                                        TextStyle(
+                                          fontSize: 11,
+                                          fontWeight: FontWeight.w700,
+                                          color: p.textSecondary,
+                                        ),
+                                      ),
+                                    ),
+                                  ),
+                              ],
+                            ),
+                            const SizedBox(height: 12),
+                            // Primary control bar
+                            if (!rec.isActive)
+                              _circleAction(
+                                key: const Key('record_start_button'),
+                                diameter: 76,
+                                color: KadenColors.primaryOrange,
+                                icon: Icons.play_arrow_rounded,
+                                iconSize: 38,
+                                label: 'START',
+                                onTap: ctrl.start,
+                              )
+                            else
+                              Row(
+                                mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+                                children: [
+                                  _secondaryCircle(
+                                    key: const Key('record_lap_button'),
+                                    icon: Icons.flag_outlined,
+                                    label: 'LAP',
+                                    onTap: ctrl.recordLap,
+                                    p: p,
+                                  ),
+                                  _circleAction(
+                                    key: Key(
+                                      rec.phase == RecordingPhase.recording
+                                          ? 'record_pause_button'
+                                          : 'record_resume_button',
+                                    ),
+                                    diameter: 74,
+                                    color: KadenColors.primaryOrange,
+                                    icon: rec.phase == RecordingPhase.recording
+                                        ? Icons.pause_rounded
+                                        : Icons.play_arrow_rounded,
+                                    iconSize: 36,
+                                    label: rec.phase == RecordingPhase.recording
+                                        ? 'PAUSE'
+                                        : 'RESUME',
+                                    onTap: rec.phase == RecordingPhase.recording
+                                        ? ctrl.pause
+                                        : ctrl.resume,
+                                  ),
+                                  _holdToStopControl(p),
+                                ],
+                              ),
+                          ],
+                        ),
                       ),
-                    ),
-                  );
-                },
+                    );
+                  },
+                ),
               ),
             ),
           ),
@@ -519,10 +637,10 @@ class _RecordScreenState extends ConsumerState<RecordScreen>
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
         decoration: BoxDecoration(
-          color: active ? p.accentSoft : p.surfaceElevated,
+          color: active ? p.accentSoft : p.surface,
           borderRadius: BorderRadius.circular(999),
           border: Border.all(
-            color: active ? KadenColors.primaryOrange : p.border,
+            color: active ? KadenColors.primaryOrange : p.buttonBorder,
             width: 1,
           ),
         ),
@@ -593,7 +711,7 @@ class _RecordScreenState extends ConsumerState<RecordScreen>
       children: [
         Material(
           color: p.surfaceElevated,
-          shape: CircleBorder(side: BorderSide(color: p.border, width: 1)),
+          shape: CircleBorder(side: BorderSide(color: p.buttonBorder, width: 1)),
           child: InkWell(
             key: key,
             customBorder: const CircleBorder(),
@@ -699,7 +817,9 @@ class _SaveRunSheetState extends ConsumerState<_SaveRunSheet> {
   @override
   void initState() {
     super.initState();
-    _titleCtrl.text = 'Morning Run';
+    _type = ref.read(selectedSportProvider);
+    final wk = ref.read(activeWorkoutProvider);
+    _titleCtrl.text = wk != null ? wk.title : 'Morning ${_type.label}';
     _shoeId = ref.read(settingsProvider).defaultShoeId;
   }
 
@@ -755,7 +875,7 @@ class _SaveRunSheetState extends ConsumerState<_SaveRunSheet> {
               ),
             ),
             const SizedBox(height: 14),
-            Text('Save Run', style: KadenTypography.cardTitle(p.textPrimary)),
+            Text('Save Workout', style: KadenTypography.cardTitle(p.textPrimary)),
             const SizedBox(height: 12),
             Container(
               padding: const EdgeInsets.all(14),
@@ -791,25 +911,24 @@ class _SaveRunSheetState extends ConsumerState<_SaveRunSheet> {
             const SizedBox(height: 14),
             TextField(
               controller: _titleCtrl,
-              decoration: const InputDecoration(labelText: 'Run Title'),
+              decoration: const InputDecoration(labelText: 'Title'),
             ),
             const SizedBox(height: 10),
-            Row(
-              children: [
-                ChoiceChip(
-                  label: const Text('Run'),
-                  selected: _type == ActivityType.run,
-                  showCheckmark: false,
-                  onSelected: (_) => setState(() => _type = ActivityType.run),
-                ),
-                const SizedBox(width: 8),
-                ChoiceChip(
-                  label: const Text('Trail Run'),
-                  selected: _type == ActivityType.trail,
-                  showCheckmark: false,
-                  onSelected: (_) => setState(() => _type = ActivityType.trail),
-                ),
-              ],
+            SingleChildScrollView(
+              scrollDirection: Axis.horizontal,
+              child: Row(
+                children: [
+                  for (final t in ActivityType.values) ...[
+                    ChoiceChip(
+                      label: Text(t.label),
+                      selected: _type == t,
+                      showCheckmark: false,
+                      onSelected: (_) => setState(() => _type = t),
+                    ),
+                    const SizedBox(width: 6),
+                  ],
+                ],
+              ),
             ),
             if (shoes.isNotEmpty) ...[
               const SizedBox(height: 10),

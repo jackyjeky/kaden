@@ -33,6 +33,9 @@ class AppSettings {
   final bool audioCuesEnabled;
   final String? defaultShoeId;
   final double weightKg;
+  final String displayName;
+  final String avatarInitials;
+  final int avatarColorValue;
 
   const AppSettings({
     this.themeMode = KadenThemeMode.dark,
@@ -41,6 +44,9 @@ class AppSettings {
     this.audioCuesEnabled = true,
     this.defaultShoeId,
     this.weightKg = 68.0,
+    this.displayName = 'Kaden Athlete',
+    this.avatarInitials = 'KA',
+    this.avatarColorValue = 0xFFFC4C02,
   });
 
   AppSettings copyWith({
@@ -50,6 +56,9 @@ class AppSettings {
     bool? audioCuesEnabled,
     Object? defaultShoeId = _unset,
     double? weightKg,
+    String? displayName,
+    String? avatarInitials,
+    int? avatarColorValue,
   }) {
     return AppSettings(
       themeMode: themeMode ?? this.themeMode,
@@ -60,6 +69,9 @@ class AppSettings {
           ? this.defaultShoeId
           : defaultShoeId as String?,
       weightKg: weightKg ?? this.weightKg,
+      displayName: displayName ?? this.displayName,
+      avatarInitials: avatarInitials ?? this.avatarInitials,
+      avatarColorValue: avatarColorValue ?? this.avatarColorValue,
     );
   }
 
@@ -70,6 +82,9 @@ class AppSettings {
         'audioCuesEnabled': audioCuesEnabled,
         'defaultShoeId': defaultShoeId,
         'weightKg': weightKg,
+        'displayName': displayName,
+        'avatarInitials': avatarInitials,
+        'avatarColorValue': avatarColorValue,
       };
 
   factory AppSettings.fromJson(Map<String, dynamic> json) => AppSettings(
@@ -79,6 +94,15 @@ class AppSettings {
         audioCuesEnabled: json['audioCuesEnabled'] as bool? ?? true,
         defaultShoeId: json['defaultShoeId'] as String?,
         weightKg: (json['weightKg'] as num?)?.toDouble() ?? 68.0,
+        displayName: (json['displayName'] as String?)?.trim().isNotEmpty == true
+            ? (json['displayName'] as String).trim()
+            : 'Kaden Athlete',
+        avatarInitials:
+            (json['avatarInitials'] as String?)?.trim().isNotEmpty == true
+                ? (json['avatarInitials'] as String).trim().toUpperCase()
+                : 'KA',
+        avatarColorValue:
+            (json['avatarColorValue'] as num?)?.toInt() ?? 0xFFFC4C02,
       );
 }
 

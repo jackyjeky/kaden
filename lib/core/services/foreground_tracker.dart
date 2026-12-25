@@ -149,11 +149,33 @@ class ForegroundTrackerService {
     }
   }
 
+  static Future<LiveLocationFix?> getLastKnownPosition() async {
+    try {
+      final pos = await Geolocator.getLastKnownPosition();
+      if (pos == null) return null;
+      return LiveLocationFix(
+        lat: pos.latitude,
+        lng: pos.longitude,
+        elevationM: pos.altitude,
+        accuracyM: pos.accuracy,
+      );
+    } catch (_) {
+      return null;
+    }
+  }
+
   static Stream<LiveLocationFix> positionStream() {
-    const settings = LocationSettings(
-      accuracy: LocationAccuracy.bestForNavigation,
-      distanceFilter: 3,
-    );
+    final LocationSettings settings =
+        !kIsWeb && defaultTargetPlatform == TargetPlatform.android
+            ? AndroidSettings(
+                accuracy: LocationAccuracy.bestForNavigation,
+                distanceFilter: 2,
+                intervalDuration: const Duration(seconds: 1),
+              )
+            : const LocationSettings(
+                accuracy: LocationAccuracy.bestForNavigation,
+                distanceFilter: 2,
+              );
     return Geolocator.getPositionStream(locationSettings: settings).map(
       (pos) => LiveLocationFix(
         lat: pos.latitude,

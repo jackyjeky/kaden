@@ -115,11 +115,12 @@ class ActivityDetailScreen extends ConsumerWidget {
     final paceSegments = AnalyticsEngine.computePaceColorSegments(act.trackPoints);
 
     return Scaffold(
+      backgroundColor: p.scaffold,
       body: CustomScrollView(
         slivers: [
           SliverToBoxAdapter(
             child: SizedBox(
-              height: 270,
+              height: 276,
               width: double.infinity,
               child: Stack(
                 children: [

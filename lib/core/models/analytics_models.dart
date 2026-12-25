@@ -1,3 +1,4 @@
+import 'activity.dart';
 import 'shoe.dart';
 
 enum ProgressRange {
@@ -41,6 +42,78 @@ class PeriodDistanceBucket {
     required this.distanceKm,
     required this.activityCount,
     required this.periodStart,
+  });
+}
+
+class WeeklyProgressPoint {
+  final DateTime weekStart;
+  final double distanceKm;
+  final int movingTimeSec;
+  final double elevationGainM;
+  final int activityCount;
+
+  const WeeklyProgressPoint({
+    required this.weekStart,
+    required this.distanceKm,
+    required this.movingTimeSec,
+    required this.elevationGainM,
+    required this.activityCount,
+  });
+}
+
+class StreakDayInfo {
+  final DateTime date;
+  final String dayLetter; // M, T, W, T, F, S, S
+  final int dayNumber;
+  final bool hasRun;
+  final bool isToday;
+
+  const StreakDayInfo({
+    required this.date,
+    required this.dayLetter,
+    required this.dayNumber,
+    required this.hasRun,
+    required this.isToday,
+  });
+}
+
+class StreakInfo {
+  final int currentStreakWeeks;
+  final List<StreakDayInfo> weekDays;
+  final int runsThisWeek;
+
+  const StreakInfo({
+    required this.currentStreakWeeks,
+    required this.weekDays,
+    required this.runsThisWeek,
+  });
+}
+
+class YearInSportSummary {
+  final int year;
+  final double totalDistanceKm;
+  final int totalRuns;
+  final int totalMovingTimeSec;
+  final double totalElevationGainM;
+  final double longestRunKm;
+  final String longestRunTitle;
+  final double fastestPaceSecPerKm;
+  final int activeDays;
+  final ActivityType topSport;
+  final List<PersonalRecord> prs;
+
+  const YearInSportSummary({
+    required this.year,
+    required this.totalDistanceKm,
+    required this.totalRuns,
+    required this.totalMovingTimeSec,
+    required this.totalElevationGainM,
+    required this.longestRunKm,
+    required this.longestRunTitle,
+    required this.fastestPaceSecPerKm,
+    required this.activeDays,
+    required this.topSport,
+    required this.prs,
   });
 }
 

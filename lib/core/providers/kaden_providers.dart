@@ -4,6 +4,7 @@ import '../database/sample_data_factory.dart';
 import '../models/activity.dart';
 import '../models/analytics_models.dart';
 import '../models/app_settings.dart';
+import '../models/interval_workout.dart';
 import '../models/personal_segment.dart';
 import '../models/saved_route.dart';
 import '../models/shoe.dart';
@@ -17,7 +18,7 @@ final repositoryProvider = Provider<KadenRepository>(
   (ref) => createPlatformRepository(),
 );
 
-/// Currently selected bottom navigation index: 0=Feed, 1=Maps, 2=Record, 3=You.
+/// Currently selected bottom navigation index: 0=Home, 1=Maps, 2=Workout, 3=You.
 class SelectedTabNotifier extends Notifier<int> {
   @override
   int build() => 0;
@@ -27,6 +28,32 @@ class SelectedTabNotifier extends Notifier<int> {
 
 final selectedTabProvider =
     NotifierProvider<SelectedTabNotifier, int>(SelectedTabNotifier.new);
+
+/// Currently selected sport type on the Workout hub & live recorder.
+class SelectedSportNotifier extends Notifier<ActivityType> {
+  @override
+  ActivityType build() => ActivityType.run;
+
+  void select(ActivityType type) => state = type;
+}
+
+final selectedSportProvider =
+    NotifierProvider<SelectedSportNotifier, ActivityType>(
+  SelectedSportNotifier.new,
+);
+
+/// Optional structured interval workout loaded onto the live recording cockpit.
+class ActiveWorkoutNotifier extends Notifier<StructuredWorkout?> {
+  @override
+  StructuredWorkout? build() => null;
+
+  void select(StructuredWorkout? workout) => state = workout;
+}
+
+final activeWorkoutProvider =
+    NotifierProvider<ActiveWorkoutNotifier, StructuredWorkout?>(
+  ActiveWorkoutNotifier.new,
+);
 
 /// Optional GPX route loaded onto the Record cockpit for breadcrumb navigation.
 class ActiveBreadcrumbRouteNotifier extends Notifier<SavedRoute?> {
@@ -68,6 +95,23 @@ class SettingsNotifier extends Notifier<AppSettings> {
 
   Future<void> setDefaultShoe(String? shoeId) =>
       update(state.copyWith(defaultShoeId: shoeId));
+
+  Future<void> updateProfile({
+    required String displayName,
+    required String avatarInitials,
+    int? avatarColorValue,
+  }) =>
+      update(
+        state.copyWith(
+          displayName: displayName.trim().isEmpty
+              ? 'Kaden Athlete'
+              : displayName.trim(),
+          avatarInitials: avatarInitials.trim().isEmpty
+              ? 'KA'
+              : avatarInitials.trim().toUpperCase(),
+          avatarColorValue: avatarColorValue,
+        ),
+      );
 }
 
 final settingsProvider =

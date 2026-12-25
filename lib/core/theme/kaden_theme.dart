@@ -2,15 +2,15 @@ import 'package:material_ui/material_ui.dart';
 import 'kaden_colors.dart';
 import 'kaden_typography.dart';
 
-/// Shared spacing and radius rhythm for Kaden.
+/// Shared spacing and radius rhythm for Kaden's modern OLED aesthetic.
 class KadenSpacing {
   KadenSpacing._();
 
   static const double screenH = 16;
-  static const double sectionGap = 14;
+  static const double sectionGap = 12;
   static const double itemGap = 12;
   static const double cardPad = 16;
-  static const double cardRadius = 12;
+  static const double cardRadius = 16;
   static const double pillRadius = 999;
 
   static BoxDecoration flatCard(KadenPalette p, {Color? fill}) {
@@ -22,7 +22,7 @@ class KadenSpacing {
   }
 }
 
-/// Crisp, flat, zero-shadow Material 3 theme definitions for Kaden.
+/// Crisp, OLED-first Material 3 theme definitions for Kaden.
 class KadenTheme {
   KadenTheme._();
 
@@ -74,12 +74,12 @@ class KadenTheme {
         scrolledUnderElevation: 0,
         centerTitle: false,
         titleTextStyle: TextStyle(
-          fontSize: 20,
+          fontSize: 22,
           fontWeight: FontWeight.w800,
-          letterSpacing: -0.4,
+          letterSpacing: -0.5,
           color: p.textPrimary,
         ),
-        shape: Border(bottom: BorderSide(color: p.border, width: 1)),
+        shape: Border(bottom: BorderSide(color: p.border, width: 0.7)),
       ),
       cardTheme: CardThemeData(
         color: p.surface,
@@ -120,28 +120,29 @@ class KadenTheme {
           foregroundColor: Colors.white,
           elevation: 0,
           shadowColor: Colors.transparent,
-          padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 14),
+          padding: const EdgeInsets.symmetric(horizontal: 22, vertical: 14),
           textStyle: const TextStyle(
             fontSize: 14,
             fontWeight: FontWeight.w700,
-            letterSpacing: 0.2,
+            letterSpacing: 0.1,
           ),
           shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(KadenSpacing.cardRadius),
+            borderRadius: BorderRadius.circular(KadenSpacing.pillRadius),
           ),
         ),
       ),
       outlinedButtonTheme: OutlinedButtonThemeData(
         style: OutlinedButton.styleFrom(
           foregroundColor: p.textPrimary,
-          side: BorderSide(color: p.border, width: 1),
+          backgroundColor: p.surface,
+          side: BorderSide(color: p.buttonBorder, width: 1),
           padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 13),
           textStyle: const TextStyle(
             fontSize: 14,
             fontWeight: FontWeight.w600,
           ),
           shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(KadenSpacing.cardRadius),
+            borderRadius: BorderRadius.circular(KadenSpacing.pillRadius),
           ),
         ),
       ),
@@ -160,15 +161,15 @@ class KadenTheme {
         contentPadding:
             const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
         border: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(KadenSpacing.cardRadius),
+          borderRadius: BorderRadius.circular(12),
           borderSide: BorderSide(color: p.border, width: 1),
         ),
         enabledBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(KadenSpacing.cardRadius),
+          borderRadius: BorderRadius.circular(12),
           borderSide: BorderSide(color: p.border, width: 1),
         ),
         focusedBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(KadenSpacing.cardRadius),
+          borderRadius: BorderRadius.circular(12),
           borderSide: BorderSide(color: p.accent, width: 1.4),
         ),
         hintStyle: TextStyle(color: p.textSecondary, fontSize: 14),
@@ -193,7 +194,7 @@ class KadenTheme {
         surfaceTintColor: Colors.transparent,
         elevation: 0,
         shape: const RoundedRectangleBorder(
-          borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+          borderRadius: BorderRadius.vertical(top: Radius.circular(22)),
         ),
       ),
       dialogTheme: DialogThemeData(
@@ -201,7 +202,7 @@ class KadenTheme {
         surfaceTintColor: Colors.transparent,
         elevation: 0,
         shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(16),
+          borderRadius: BorderRadius.circular(18),
           side: BorderSide(color: p.border, width: 1),
         ),
       ),
@@ -213,7 +214,7 @@ class KadenTheme {
           fontWeight: FontWeight.w500,
         ),
         behavior: SnackBarBehavior.floating,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
       ),
       dividerTheme: DividerThemeData(
         color: p.border,

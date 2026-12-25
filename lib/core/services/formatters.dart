@@ -70,6 +70,19 @@ class KadenFormatters {
     return DateFormat('MMM d, y · h:mm a').format(dt.toLocal());
   }
 
+  static String relativeDateTime(DateTime dt, {DateTime? now}) {
+    final local = dt.toLocal();
+    final ref = (now ?? DateTime.now()).toLocal();
+    final today = DateTime(ref.year, ref.month, ref.day);
+    final day = DateTime(local.year, local.month, local.day);
+    final timeStr = DateFormat('h:mm a').format(local);
+    if (day == today) return 'Today at $timeStr';
+    if (day == today.subtract(const Duration(days: 1))) {
+      return 'Yesterday at $timeStr';
+    }
+    return '${DateFormat('MMM d').format(local)} at $timeStr';
+  }
+
   static String shortDate(DateTime dt) {
     return DateFormat('MMM d, y').format(dt.toLocal());
   }

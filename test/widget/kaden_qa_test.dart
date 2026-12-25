@@ -1,12 +1,55 @@
+import 'dart:async';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:geolocator/geolocator.dart';
 import 'package:kaden/app.dart';
 import 'package:kaden/core/database/kaden_database.dart';
 import 'package:kaden/core/providers/kaden_providers.dart';
+import 'package:kaden/core/services/foreground_tracker.dart';
+import 'package:kaden/core/services/gps_service.dart';
 import 'package:kaden/core/widgets/activity_card.dart';
 import 'package:kaden/core/widgets/share_card_widget.dart';
 import 'package:kaden/core/widgets/split_bar_row.dart';
 import 'package:material_ui/material_ui.dart';
+
+class _TestGpsClient implements GpsClient {
+  final LocationPermission permission;
+  final bool enabled;
+  final LiveLocationFix? initialFix;
+  final StreamController<LiveLocationFix> _ctrl =
+      StreamController<LiveLocationFix>.broadcast();
+
+  _TestGpsClient({
+    this.enabled = true,
+    this.permission = LocationPermission.whileInUse,
+    this.initialFix,
+  });
+
+  @override
+  Future<bool> isLocationServiceEnabled() async => enabled;
+
+  @override
+  Future<LocationPermission> checkPermission() async => permission;
+
+  @override
+  Future<LocationPermission> requestPermission() async => permission;
+
+  @override
+  Future<LiveLocationFix?> getLastKnownPosition() async => initialFix;
+
+  @override
+  Stream<LiveLocationFix> getPositionStream() => _ctrl.stream;
+
+  @override
+  Future<bool> openLocationSettings() async => true;
+
+  @override
+  Future<bool> openAppSettings() async => true;
+
+  void emit(LiveLocationFix fix) => _ctrl.add(fix);
+
+  Future<void> dispose() => _ctrl.close();
+}
 
 Future<void> _pumpFrames(WidgetTester tester, [int count = 8]) async {
   for (int i = 0; i < count; i++) {
@@ -15,7 +58,10 @@ Future<void> _pumpFrames(WidgetTester tester, [int count = 8]) async {
 }
 
 void main() {
-  Future<ProviderContainer> mountKaden(WidgetTester tester) async {
+  Future<ProviderContainer> mountKaden(
+    WidgetTester tester, {
+    _TestGpsClient? gpsClient,
+  }) async {
     tester.view.physicalSize = const Size(360, 780);
     tester.view.devicePixelRatio = 1.0;
     addTearDown(() {
@@ -23,12 +69,24 @@ void main() {
       tester.view.resetDevicePixelRatio();
     });
 
+    final client = gpsClient ??
+        _TestGpsClient(
+          initialFix: const LiveLocationFix(
+            lat: -7.2575,
+            lng: 112.7521,
+            elevationM: 12.0,
+            accuracyM: 8.0,
+          ),
+        );
+    addTearDown(client.dispose);
+
     final repo = InMemoryKadenRepository();
     await repo.init();
     final container = ProviderContainer(
       overrides: [
         repositoryProvider.overrideWithValue(repo),
         useOfflineTestTilesProvider.overrideWithValue(true),
+        gpsClientProvider.overrideWithValue(client),
       ],
     );
     addTearDown(container.dispose);
@@ -45,7 +103,7 @@ void main() {
 
   group('Kaden Widget QA Suite (360x780)', () {
     testWidgets(
-      'switches across all 4 tabs in Dark Mode and Light Mode with zero overflows',
+      'switches across all 4 modern tabs (Home, Maps, Workout, You) in Dark & Light mode with zero overflows',
       (tester) async {
         final errors = <FlutterErrorDetails>[];
         final prevHandler = FlutterError.onError;
@@ -59,12 +117,23 @@ void main() {
 
         // Dark Mode sweep across all 4 tabs
         for (final key in [
-          'nav_tab_feed',
+          'nav_tab_home',
           'nav_tab_maps',
-          'nav_tab_record',
+          'nav_tab_workout',
           'nav_tab_you',
         ]) {
           await tester.tap(find.byKey(Key(key)));
+          await _pumpFrames(tester);
+        }
+
+        // Sweep You sub-tabs
+        for (final sub in [
+          'you_subtab_activities',
+          'you_subtab_gallery',
+          'you_subtab_more',
+          'you_subtab_progress',
+        ]) {
+          await tester.tap(find.byKey(Key(sub)));
           await _pumpFrames(tester);
         }
 
@@ -79,22 +148,65 @@ void main() {
 
         // Light Mode sweep across all 4 tabs
         for (final key in [
-          'nav_tab_feed',
+          'nav_tab_home',
           'nav_tab_maps',
-          'nav_tab_record',
+          'nav_tab_workout',
           'nav_tab_you',
         ]) {
           await tester.tap(find.byKey(Key(key)));
           await _pumpFrames(tester);
         }
 
-        expect(errors, isEmpty,
-            reason: errors.map((e) => e.exceptionAsString()).join('\n'));
+        expect(
+          errors,
+          isEmpty,
+          reason: errors.map((e) => e.exceptionAsString()).join('\n'),
+        );
       },
     );
 
     testWidgets(
-      'Load Sample Run populates Feed, Activity Detail, Splits, Charts & Share Card',
+      'Maps and Workout show truthful GPS Locked pill and permission banner when denied',
+      (tester) async {
+        final lockedClient = _TestGpsClient(
+          initialFix: const LiveLocationFix(
+            lat: -7.2575,
+            lng: 112.7521,
+            elevationM: 12,
+            accuracyM: 8.2,
+          ),
+        );
+        await mountKaden(tester, gpsClient: lockedClient);
+
+        await tester.tap(find.byKey(const Key('nav_tab_maps')));
+        await _pumpFrames(tester, 10);
+        expect(find.text('GPS Locked (±8m)'), findsOneWidget);
+
+        await tester.tap(find.byKey(const Key('nav_tab_workout')));
+        await _pumpFrames(tester, 10);
+        expect(find.text('Structured Interval Workouts'), findsOneWidget);
+        expect(find.text('GPS Locked (±8m)'), findsOneWidget);
+      },
+    );
+
+    testWidgets(
+      'Maps shows Permission Needed banner when GPS permission is denied',
+      (tester) async {
+        final deniedClient = _TestGpsClient(
+          enabled: true,
+          permission: LocationPermission.denied,
+        );
+        await mountKaden(tester, gpsClient: deniedClient);
+
+        await tester.tap(find.byKey(const Key('nav_tab_maps')));
+        await _pumpFrames(tester, 10);
+        expect(find.text('Permission Needed'), findsOneWidget);
+        expect(find.text('Grant GPS'), findsOneWidget);
+      },
+    );
+
+    testWidgets(
+      'Load Sample Run populates Home, Activity Detail, Splits, Charts, Year In Sport & Share Card',
       (tester) async {
         await mountKaden(tester);
 
@@ -112,9 +224,23 @@ void main() {
         await tester.tapAt(const Offset(180, 40));
         await _pumpFrames(tester);
 
-        // Verify Feed displays ActivityCards
-        await tester.tap(find.byKey(const Key('nav_tab_feed')));
+        // Open Pro Progress screen from "See more of your progress"
+        await tester.drag(
+          find.byType(CustomScrollView).first,
+          const Offset(0, -300),
+        );
         await _pumpFrames(tester);
+        await tester.tap(find.byKey(const Key('see_more_progress_button')));
+        await _pumpFrames(tester, 10);
+        expect(find.text('Pro Progress'), findsOneWidget);
+        await tester.pageBack();
+        await _pumpFrames(tester, 16);
+
+        // Verify Home displays Streak, Year In Sport banner & ActivityCards
+        await tester.tap(find.byKey(const Key('nav_tab_home')));
+        await _pumpFrames(tester);
+        expect(find.text('Your streak'), findsOneWidget);
+        expect(find.text('See your Year In Sport'), findsOneWidget);
         expect(find.byType(ActivityCard), findsWidgets);
         expect(find.text('GBK Threshold 5K'), findsOneWidget);
 
@@ -149,12 +275,16 @@ void main() {
     );
 
     testWidgets(
-      'Record screen handles Start -> Pause -> Resume -> Hold-to-Stop -> Save',
+      'Workout Hub launches Live Cockpit and handles Start -> Pause -> Resume -> Hold-to-Stop -> Save',
       (tester) async {
         final container = await mountKaden(tester);
 
-        await tester.tap(find.byKey(const Key('nav_tab_record')));
+        await tester.tap(find.byKey(const Key('nav_tab_workout')));
         await _pumpFrames(tester);
+
+        // Launch full-screen live GPS cockpit via Run card Start button
+        await tester.tap(find.byKey(const Key('workout_start_run_btn')));
+        await _pumpFrames(tester, 10);
 
         // Enable Indoor Sim so recording works cleanly without hardware GPS
         await tester.tap(find.text('Indoor Sim'));

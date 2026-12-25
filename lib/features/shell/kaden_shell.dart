@@ -7,6 +7,7 @@ import '../feed/feed_screen.dart';
 import '../maps/maps_screen.dart';
 import '../record/record_controller.dart';
 import '../record/record_screen.dart';
+import '../record/workout_hub_screen.dart';
 import '../you/you_screen.dart';
 
 class KadenShell extends ConsumerWidget {
@@ -62,7 +63,12 @@ class KadenShell extends ConsumerWidget {
                             .read(recordControllerProvider.notifier)
                             .restoreFromDraft(draft);
                         ref.read(draftSessionProvider.notifier).clear();
-                        ref.read(selectedTabProvider.notifier).select(2);
+                        Navigator.of(context).push(
+                          MaterialPageRoute<void>(
+                            fullscreenDialog: true,
+                            builder: (_) => const RecordScreen(),
+                          ),
+                        );
                       },
                       child: const Text('Resume'),
                     ),
@@ -87,7 +93,7 @@ class KadenShell extends ConsumerWidget {
               children: const [
                 FeedScreen(),
                 MapsScreen(),
-                RecordScreen(),
+                WorkoutHubScreen(),
                 YouScreen(),
               ],
             ),

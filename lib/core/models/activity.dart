@@ -1,14 +1,29 @@
 enum ActivityType {
   run,
-  trail;
+  trail,
+  ride,
+  walk,
+  hike,
+  interval;
 
   String get label => switch (this) {
         ActivityType.run => 'Run',
         ActivityType.trail => 'Trail Run',
+        ActivityType.ride => 'Ride',
+        ActivityType.walk => 'Walk',
+        ActivityType.hike => 'Hike',
+        ActivityType.interval => 'Interval',
       };
 
   static ActivityType fromName(String? value) {
-    return value == 'trail' ? ActivityType.trail : ActivityType.run;
+    return switch (value) {
+      'trail' => ActivityType.trail,
+      'ride' => ActivityType.ride,
+      'walk' => ActivityType.walk,
+      'hike' => ActivityType.hike,
+      'interval' => ActivityType.interval,
+      _ => ActivityType.run,
+    };
   }
 }
 

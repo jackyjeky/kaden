@@ -9,6 +9,7 @@ import '../../core/services/audio_cue_service.dart';
 import '../../core/services/foreground_tracker.dart';
 import '../../core/services/formatters.dart';
 import '../../core/services/gps_filter.dart';
+import '../../core/services/gps_service.dart';
 
 enum RecordingPhase { idle, recording, paused }
 
@@ -93,7 +94,7 @@ const Object _unset = Object();
 class RecordController extends Notifier<RecordState> {
   Timer? _clockTimer;
   Timer? _simTimer;
-  StreamSubscription<LiveLocationFix>? _gpsSub;
+  ProviderSubscription<GpsLocationState>? _gpsStateSub;
   final AudioCueService _audioCues = AudioCueService();
   List<TrackPoint> _simTrack = const [];
   int _simIndex = 0;
@@ -342,27 +343,41 @@ class RecordController extends Notifier<RecordState> {
   }
 
   Future<void> _startRealGps() async {
-    final granted = await ForegroundTrackerService.ensureLocationPermission();
-    if (!granted) {
+    final notifier = ref.read(locationProvider.notifier);
+    await notifier.ensureStarted();
+    final initial = ref.read(locationProvider);
+    if (initial.needsAction) {
       state = state.copyWith(
-        errorMessage: 'Location permission unavailable. Enable Indoor Sim or grant GPS access.',
+        errorMessage: initial.errorMessage ??
+            'Location permission unavailable. Grant GPS access or toggle Indoor Sim.',
       );
-      return;
+    } else if (initial.position != null) {
+      _ingestFix(
+        lat: initial.position!.lat,
+        lng: initial.position!.lng,
+        elevationM: initial.position!.elevationM,
+        accuracyM: initial.position!.accuracyM,
+      );
     }
-    _gpsSub?.cancel();
-    _gpsSub = ForegroundTrackerService.positionStream().listen(
-      (fix) {
-        _ingestFix(
-          lat: fix.lat,
-          lng: fix.lng,
-          elevationM: fix.elevationM,
-          accuracyM: fix.accuracyM,
-        );
-      },
-      onError: (_) {
-        state = state.copyWith(
-          errorMessage: 'GPS stream interrupted. Retrying signal...',
-        );
+
+    _gpsStateSub?.close();
+    _gpsStateSub = ref.listen<GpsLocationState>(
+      locationProvider,
+      (prev, next) {
+        if (state.indoorSim || state.phase != RecordingPhase.recording) return;
+        if (next.needsAction) {
+          state = state.copyWith(errorMessage: next.errorMessage);
+          return;
+        }
+        final fix = next.position;
+        if (fix != null) {
+          _ingestFix(
+            lat: fix.lat,
+            lng: fix.lng,
+            elevationM: fix.elevationM,
+            accuracyM: fix.accuracyM,
+          );
+        }
       },
     );
   }
@@ -436,7 +451,10 @@ class RecordController extends Notifier<RecordState> {
     }
 
     if (!GpsFilter.isValidPoint(prev, candidate)) {
-      state = state.copyWith(gpsAccuracyM: accuracyM, hasGpsLock: accuracyM <= 35);
+      state = state.copyWith(
+        gpsAccuracyM: accuracyM,
+        hasGpsLock: accuracyM < kGpsLockAccuracyThresholdM,
+      );
       return;
     }
 
@@ -478,7 +496,7 @@ class RecordController extends Notifier<RecordState> {
       currentPaceSecPerKm: currentPace,
       avgPaceSecPerKm: avgPace,
       gpsAccuracyM: accuracyM,
-      hasGpsLock: true,
+      hasGpsLock: accuracyM < kGpsLockAccuracyThresholdM,
       autoPausedNow: false,
     );
 
@@ -523,8 +541,8 @@ class RecordController extends Notifier<RecordState> {
     _clockTimer = null;
     _simTimer?.cancel();
     _simTimer = null;
-    _gpsSub?.cancel();
-    _gpsSub = null;
+    _gpsStateSub?.close();
+    _gpsStateSub = null;
   }
 }
 

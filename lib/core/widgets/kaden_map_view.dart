@@ -1,4 +1,6 @@
+import 'dart:convert';
 import 'dart:math' as math;
+import 'dart:typed_data';
 import 'package:flutter_map/flutter_map.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:latlong2/latlong.dart' hide Path;
@@ -8,11 +10,22 @@ import '../providers/kaden_providers.dart';
 import '../services/analytics_engine.dart';
 import '../theme/kaden_colors.dart';
 
-enum KadenMapStyle { standard, topo }
+enum KadenMapStyle { auto, dark, light, terrain }
 
-/// Reusable free OpenStreetMap view with DarkMatter/Positron filtering,
-/// `userAgentPackageName: 'com.kaden.app'`, pace-colored routes, personal
-/// heatmap glow overlays, GPX breadcrumb guidance, and live GPS puck.
+/// 1x1 dark charcoal (#161618) PNG fallback so failed network tiles never flash white.
+final Uint8List _kDarkFallbackTileBytes = base64Decode(
+  'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYGBoAAADAAH/p8Q7AAAAAElFTkSuQmCC',
+);
+
+/// 1x1 light muted (#E8EAED) PNG fallback for light mode map tiles.
+final Uint8List _kLightFallbackTileBytes = base64Decode(
+  'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mN8+fLlfwAJhgP4J0oLAAAAAABJRU5ErkJggg==',
+);
+
+/// Authentic CartoDB Dark Matter / Voyager / OpenTopoMap view with zero ColorFilter
+/// matrix hacks, `userAgentPackageName: 'com.kaden.app'`, pace-colored routes,
+/// personal heatmap glow overlays, GPX breadcrumb guidance, and Strava-style
+/// blue/white live GPS location marker.
 class KadenMapView extends ConsumerWidget {
   final List<TrackPoint> primaryRoute;
   final List<PaceSegmentPolyline> paceSegments;
@@ -26,7 +39,8 @@ class KadenMapView extends ConsumerWidget {
   final MapController? mapController;
   final EdgeInsets fitPadding;
   final double initialZoom;
-  final LatLng fallbackCenter;
+  final LatLng? fallbackCenter;
+  final VoidCallback? onUserPositionDrag;
 
   const KadenMapView({
     super.key,
@@ -38,28 +52,13 @@ class KadenMapView extends ConsumerWidget {
     this.livePosition,
     this.interactive = true,
     this.showEndpoints = true,
-    this.mapStyle = KadenMapStyle.standard,
+    this.mapStyle = KadenMapStyle.auto,
     this.mapController,
     this.fitPadding = const EdgeInsets.all(28),
-    this.initialZoom = 14.2,
-    this.fallbackCenter = const LatLng(-6.2186, 106.8020),
+    this.initialZoom = 15.0,
+    this.fallbackCenter,
+    this.onUserPositionDrag,
   });
-
-  // DarkMatter-inspired inversion + charcoal tint for free OSM tiles.
-  static const List<double> _darkMatrix = [
-    -0.84, 0.0, 0.0, 0.0, 224.0,
-    0.0, -0.84, 0.0, 0.0, 224.0,
-    0.0, 0.0, -0.82, 0.0, 232.0,
-    0.0, 0.0, 0.0, 1.0, 0.0,
-  ];
-
-  // Positron-inspired gentle desaturation for clean light-mode outdoor maps.
-  static const List<double> _lightMatrix = [
-    0.76, 0.16, 0.08, 0.0, 12.0,
-    0.10, 0.80, 0.10, 0.0, 12.0,
-    0.08, 0.16, 0.76, 0.0, 14.0,
-    0.0, 0.0, 0.0, 1.0, 0.0,
-  ];
 
   List<LatLng> _collectAllBoundsPoints() {
     final pts = <LatLng>[];
@@ -118,7 +117,52 @@ class KadenMapView extends ConsumerWidget {
     final disableTiles = ref.watch(useOfflineTestTilesProvider);
     final allPts = _collectAllBoundsPoints();
     final fit = _computeCameraFit(allPts);
-    final center = allPts.isNotEmpty ? allPts.first : fallbackCenter;
+
+    final LatLng center;
+    final double resolvedZoom;
+    if (allPts.isNotEmpty) {
+      center = allPts.first;
+      resolvedZoom = initialZoom;
+    } else if (fallbackCenter != null) {
+      center = fallbackCenter!;
+      resolvedZoom = initialZoom;
+    } else {
+      // No fake hardcoded city fallback: zoom out gracefully until live GPS arrives.
+      center = const LatLng(0.0, 108.0);
+      resolvedZoom = 2.4;
+    }
+
+    final resolvedStyle = switch (mapStyle) {
+      KadenMapStyle.auto => p.isDark ? KadenMapStyle.dark : KadenMapStyle.light,
+      _ => mapStyle,
+    };
+
+    final String urlTemplate;
+    final List<String> subdomains;
+    final Color bgColor;
+    final Uint8List fallbackTileBytes;
+
+    switch (resolvedStyle) {
+      case KadenMapStyle.light:
+        urlTemplate =
+            'https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}@2x.png';
+        subdomains = const ['a', 'b', 'c', 'd'];
+        bgColor = const Color(0xFFE8EAED);
+        fallbackTileBytes = _kLightFallbackTileBytes;
+      case KadenMapStyle.terrain:
+        urlTemplate = 'https://tile.opentopomap.org/{z}/{x}/{y}.png';
+        subdomains = const [];
+        bgColor = p.isDark ? const Color(0xFF161618) : const Color(0xFFE8EAED);
+        fallbackTileBytes =
+            p.isDark ? _kDarkFallbackTileBytes : _kLightFallbackTileBytes;
+      case KadenMapStyle.dark:
+      case KadenMapStyle.auto:
+        urlTemplate =
+            'https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}@2x.png';
+        subdomains = const ['a', 'b', 'c', 'd'];
+        bgColor = const Color(0xFF161618);
+        fallbackTileBytes = _kDarkFallbackTileBytes;
+    }
 
     final polylines = <Polyline>[];
 
@@ -129,15 +173,15 @@ class KadenMapView extends ConsumerWidget {
       polylines.add(
         Polyline(
           points: coords,
-          strokeWidth: 7.5,
-          color: KadenColors.primaryOrange.withValues(alpha: 0.18),
+          strokeWidth: 8.5,
+          color: KadenColors.primaryOrange.withValues(alpha: 0.22),
         ),
       );
       polylines.add(
         Polyline(
           points: coords,
           strokeWidth: 2.8,
-          color: KadenColors.primaryOrange.withValues(alpha: 0.78),
+          color: KadenColors.primaryOrange.withValues(alpha: 0.85),
         ),
       );
     }
@@ -147,8 +191,15 @@ class KadenMapView extends ConsumerWidget {
       polylines.add(
         Polyline(
           points: savedRoutePreview.map((e) => LatLng(e.lat, e.lng)).toList(),
+          strokeWidth: 6.0,
+          color: Colors.black.withValues(alpha: p.isDark ? 0.45 : 0.14),
+        ),
+      );
+      polylines.add(
+        Polyline(
+          points: savedRoutePreview.map((e) => LatLng(e.lat, e.lng)).toList(),
           strokeWidth: 3.4,
-          color: KadenColors.routeGuide.withValues(alpha: 0.9),
+          color: KadenColors.locationBlue,
         ),
       );
     }
@@ -181,9 +232,9 @@ class KadenMapView extends ConsumerWidget {
           Polyline(
             points: coords,
             strokeWidth: 6.2,
-            color: p.isDark
-                ? Colors.black.withValues(alpha: 0.48)
-                : Colors.white.withValues(alpha: 0.85),
+            color: resolvedStyle == KadenMapStyle.light
+                ? Colors.white.withValues(alpha: 0.85)
+                : Colors.black.withValues(alpha: 0.50),
           ),
         );
         polylines.add(
@@ -201,9 +252,9 @@ class KadenMapView extends ConsumerWidget {
         Polyline(
           points: coords,
           strokeWidth: 6.2,
-          color: p.isDark
-              ? Colors.black.withValues(alpha: 0.50)
-              : Colors.white.withValues(alpha: 0.88),
+          color: resolvedStyle == KadenMapStyle.light
+              ? Colors.white.withValues(alpha: 0.88)
+              : Colors.black.withValues(alpha: 0.55),
         ),
       );
       polylines.add(
@@ -263,30 +314,42 @@ class KadenMapView extends ConsumerWidget {
       }
     }
 
+    // Strava-style real current location marker: #0A84FF dot + crisp white border + halo
     if (livePosition != null) {
       markers.add(
         Marker(
           point: LatLng(livePosition!.lat, livePosition!.lng),
-          width: 34,
-          height: 34,
+          width: 46,
+          height: 46,
           child: Stack(
             alignment: Alignment.center,
             children: [
               Container(
-                width: 32,
-                height: 32,
+                width: 42,
+                height: 42,
                 decoration: BoxDecoration(
-                  color: KadenColors.primaryOrange.withValues(alpha: 0.24),
+                  color: KadenColors.locationBlue.withValues(alpha: 0.18),
                   shape: BoxShape.circle,
+                  border: Border.all(
+                    color: KadenColors.locationBlue.withValues(alpha: 0.36),
+                    width: 1.2,
+                  ),
                 ),
               ),
               Container(
-                width: 15,
-                height: 15,
+                width: 18,
+                height: 18,
                 decoration: BoxDecoration(
-                  color: KadenColors.primaryOrange,
+                  color: KadenColors.locationBlue,
                   shape: BoxShape.circle,
-                  border: Border.all(color: Colors.white, width: 2.5),
+                  border: Border.all(color: Colors.white, width: 2.8),
+                  boxShadow: const [
+                    BoxShadow(
+                      color: Color(0x55000000),
+                      blurRadius: 6,
+                      offset: Offset(0, 2),
+                    ),
+                  ],
                 ),
               ),
             ],
@@ -295,20 +358,22 @@ class KadenMapView extends ConsumerWidget {
       );
     }
 
-    final urlTemplate = mapStyle == KadenMapStyle.topo
-        ? 'https://tile.opentopomap.org/{z}/{x}/{y}.png'
-        : 'https://tile.openstreetmap.org/{z}/{x}/{y}.png';
-
     return ColoredBox(
-      color: p.isDark ? const Color(0xFF17181C) : const Color(0xFFE9EAEE),
+      color: bgColor,
       child: IgnorePointer(
         ignoring: !interactive,
         child: FlutterMap(
           mapController: mapController,
           options: MapOptions(
             initialCenter: center,
-            initialZoom: initialZoom,
+            initialZoom: resolvedZoom,
             initialCameraFit: fit,
+            backgroundColor: bgColor,
+            onPositionChanged: (_, hasGesture) {
+              if (hasGesture && onUserPositionDrag != null) {
+                onUserPositionDrag!();
+              }
+            },
             interactionOptions: InteractionOptions(
               flags: interactive ? InteractiveFlag.all : InteractiveFlag.none,
             ),
@@ -317,16 +382,10 @@ class KadenMapView extends ConsumerWidget {
             if (!disableTiles)
               TileLayer(
                 urlTemplate: urlTemplate,
+                subdomains: subdomains,
                 userAgentPackageName: 'com.kaden.app',
-                tileBuilder: (context, tileWidget, tile) {
-                  if (mapStyle == KadenMapStyle.topo) return tileWidget;
-                  return ColorFiltered(
-                    colorFilter: ColorFilter.matrix(
-                      p.isDark ? _darkMatrix : _lightMatrix,
-                    ),
-                    child: tileWidget,
-                  );
-                },
+                errorImage: MemoryImage(fallbackTileBytes),
+                tileDisplay: const TileDisplay.instantaneous(),
               ),
             if (polylines.isNotEmpty) PolylineLayer(polylines: polylines),
             if (markers.isNotEmpty) MarkerLayer(markers: markers),
