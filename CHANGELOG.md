@@ -6,6 +6,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+## [2.2.0] - 2026-12-31
+
 ### Fixed
 - Update checker: the GitHub release fetch now times out the response body
   (was connect/headers only, so a stalled read left manual checks spinning),
@@ -15,6 +17,11 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 ### Changed
 - UI surfaces, shapes and typography aligned to BitChord's design tokens
   (surface ladder, 20dp cards, frosted bottom nav) (#1).
+
+### Added
+- CI now also compiles the iOS target on a macOS runner
+  (`flutter build ios --simulator --no-codesign`), so iOS breakage is caught
+  without a physical device (#2).
 
 ## [2.1.2] - 2026-12-25
 
