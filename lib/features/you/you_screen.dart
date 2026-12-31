@@ -267,7 +267,7 @@ class _YouScreenState extends ConsumerState<YouScreen> {
               children: [
                 // Top Year In Sport Banner Pill
                 InkWell(
-                  borderRadius: BorderRadius.circular(999),
+                  borderRadius: BorderRadius.circular(500),
                   onTap: _openYearInSport,
                   child: Container(
                     padding: const EdgeInsets.symmetric(
@@ -276,7 +276,7 @@ class _YouScreenState extends ConsumerState<YouScreen> {
                     ),
                     decoration: BoxDecoration(
                       color: p.surface,
-                      borderRadius: BorderRadius.circular(999),
+                      borderRadius: BorderRadius.circular(500),
                       border: Border.all(
                         color: p.isDark
                             ? const Color(0xFF52525B)
@@ -616,7 +616,7 @@ class _YouScreenState extends ConsumerState<YouScreen> {
                       ),
                       decoration: BoxDecoration(
                         color: p.surfaceElevated,
-                        borderRadius: BorderRadius.circular(999),
+                        borderRadius: BorderRadius.circular(500),
                         border: Border.all(color: p.border),
                       ),
                       child: Row(
@@ -1240,7 +1240,7 @@ class _YouScreenState extends ConsumerState<YouScreen> {
         ),
         const SizedBox(height: 6),
         ClipRRect(
-          borderRadius: BorderRadius.circular(999),
+          borderRadius: BorderRadius.circular(500),
           child: LinearProgressIndicator(
             value: s.usageRatio.clamp(0.0, 1.0),
             minHeight: 7,

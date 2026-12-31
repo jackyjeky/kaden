@@ -257,7 +257,7 @@ class _MapsScreenState extends ConsumerState<MapsScreen> {
                     height: 48,
                     decoration: BoxDecoration(
                       color: p.surface.withValues(alpha: 0.96),
-                      borderRadius: BorderRadius.circular(999),
+                      borderRadius: BorderRadius.circular(500),
                       border: Border.all(color: p.border, width: 1),
                     ),
                     padding: const EdgeInsets.symmetric(horizontal: 10),
@@ -289,7 +289,7 @@ class _MapsScreenState extends ConsumerState<MapsScreen> {
                             ),
                             decoration: BoxDecoration(
                               color: p.accentSoft,
-                              borderRadius: BorderRadius.circular(999),
+                              borderRadius: BorderRadius.circular(500),
                             ),
                             child: Row(
                               mainAxisSize: MainAxisSize.min,
@@ -335,7 +335,7 @@ class _MapsScreenState extends ConsumerState<MapsScreen> {
                         ),
                         const SizedBox(width: 4),
                         InkWell(
-                          borderRadius: BorderRadius.circular(999),
+                          borderRadius: BorderRadius.circular(500),
                           onTap: () =>
                               setState(() => _onlySaved = !_onlySaved),
                           child: Padding(
@@ -488,11 +488,11 @@ class _MapsScreenState extends ConsumerState<MapsScreen> {
                 Material(
                   color: p.surface.withValues(alpha: 0.96),
                   shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(999),
+                    borderRadius: BorderRadius.circular(500),
                     side: BorderSide(color: p.buttonBorder, width: 1),
                   ),
                   child: InkWell(
-                    borderRadius: BorderRadius.circular(999),
+                    borderRadius: BorderRadius.circular(500),
                     onTap: _importGpxRoute,
                     child: Padding(
                       padding: const EdgeInsets.symmetric(
@@ -654,7 +654,7 @@ class _MapsScreenState extends ConsumerState<MapsScreen> {
       padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
         color: p.surface.withValues(alpha: 0.98),
-        borderRadius: BorderRadius.circular(16),
+        borderRadius: BorderRadius.circular(8),
         border: Border.all(color: p.border, width: 1),
       ),
       child: Column(
@@ -729,7 +729,7 @@ class _MapsScreenState extends ConsumerState<MapsScreen> {
                           ),
                           decoration: BoxDecoration(
                             color: diff.color.withValues(alpha: 0.18),
-                            borderRadius: BorderRadius.circular(999),
+                            borderRadius: BorderRadius.circular(500),
                           ),
                           child: Text(
                             diff.label,
@@ -806,14 +806,14 @@ class _MapsScreenState extends ConsumerState<MapsScreen> {
     return Material(
       color: p.surface.withValues(alpha: 0.96),
       shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(999),
+        borderRadius: BorderRadius.circular(500),
         side: BorderSide(
           color: active ? KadenColors.primaryOrange : p.border,
           width: active ? 1.4 : 1,
         ),
       ),
       child: InkWell(
-        borderRadius: BorderRadius.circular(999),
+        borderRadius: BorderRadius.circular(500),
         onTap: onTap,
         child: Padding(
           padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),

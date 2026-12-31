@@ -318,7 +318,7 @@ class _ShareCardSheetState extends State<ShareCardSheet> {
               height: 4,
               decoration: BoxDecoration(
                 color: p.border,
-                borderRadius: BorderRadius.circular(999),
+                borderRadius: BorderRadius.circular(500),
               ),
             ),
             const SizedBox(height: 14),

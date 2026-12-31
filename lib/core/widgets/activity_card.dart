@@ -141,7 +141,7 @@ class ActivityCard extends StatelessWidget {
                           ),
                           decoration: BoxDecoration(
                             color: KadenColors.primaryOrange,
-                            borderRadius: BorderRadius.circular(999),
+                            borderRadius: BorderRadius.circular(500),
                           ),
                           child: const Text(
                             'PR',

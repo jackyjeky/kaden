@@ -45,7 +45,7 @@ class AppUpdateSheet extends ConsumerWidget {
                 height: 4,
                 decoration: BoxDecoration(
                   color: p.border,
-                  borderRadius: BorderRadius.circular(999),
+                  borderRadius: BorderRadius.circular(500),
                 ),
               ),
             ),
@@ -156,7 +156,7 @@ class AppUpdateSheet extends ConsumerWidget {
                 padding: const EdgeInsets.all(12),
                 decoration: BoxDecoration(
                   color: p.surfaceElevated,
-                  borderRadius: BorderRadius.circular(12),
+                  borderRadius: BorderRadius.circular(6),
                   border: Border.all(color: p.border, width: 1),
                 ),
                 child: SingleChildScrollView(
@@ -174,7 +174,7 @@ class AppUpdateSheet extends ConsumerWidget {
             if (downloading) ...[
               const SizedBox(height: 14),
               ClipRRect(
-                borderRadius: BorderRadius.circular(999),
+                borderRadius: BorderRadius.circular(500),
                 child: LinearProgressIndicator(
                   value: update.downloadProgress > 0
                       ? update.downloadProgress
@@ -271,7 +271,7 @@ class AppUpdateSheet extends ConsumerWidget {
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
       decoration: BoxDecoration(
         color: accent ? KadenColors.primaryOrange : p.surfaceElevated,
-        borderRadius: BorderRadius.circular(999),
+        borderRadius: BorderRadius.circular(500),
         border: Border.all(
           color: accent ? KadenColors.primaryOrange : p.border,
           width: 1,

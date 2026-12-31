@@ -41,7 +41,7 @@ class GpsStatusPill extends StatelessWidget {
       padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 7),
       decoration: BoxDecoration(
         color: p.surface.withValues(alpha: 0.94),
-        borderRadius: BorderRadius.circular(999),
+        borderRadius: BorderRadius.circular(500),
         border: Border.all(color: p.border, width: 1),
       ),
       child: Row(
@@ -188,9 +188,9 @@ class GpsPermissionBanner extends StatelessWidget {
   }) {
     return Material(
       color: primary ? KadenColors.primaryOrange : p.surfaceElevated,
-      borderRadius: BorderRadius.circular(999),
+      borderRadius: BorderRadius.circular(500),
       child: InkWell(
-        borderRadius: BorderRadius.circular(999),
+        borderRadius: BorderRadius.circular(500),
         onTap: onTap,
         child: Padding(
           padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),

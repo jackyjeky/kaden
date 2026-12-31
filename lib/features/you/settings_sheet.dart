@@ -170,7 +170,7 @@ class _SettingsSheetState extends ConsumerState<SettingsSheet> {
                 height: 4,
                 decoration: BoxDecoration(
                   color: p.border,
-                  borderRadius: BorderRadius.circular(999),
+                  borderRadius: BorderRadius.circular(500),
                 ),
               ),
             ),

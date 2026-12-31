@@ -76,7 +76,7 @@ class _FeedScreenState extends ConsumerState<FeedScreen> {
                 height: 4,
                 decoration: BoxDecoration(
                   color: p.border,
-                  borderRadius: BorderRadius.circular(999),
+                  borderRadius: BorderRadius.circular(500),
                 ),
               ),
               const SizedBox(height: 14),
@@ -496,12 +496,12 @@ class _FeedScreenState extends ConsumerState<FeedScreen> {
       color: Colors.transparent,
       child: InkWell(
         key: const Key('year_in_sport_banner'),
-        borderRadius: BorderRadius.circular(16),
+        borderRadius: BorderRadius.circular(8),
         onTap: _openYearInSport,
         child: Container(
           padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 13),
           decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(16),
+            borderRadius: BorderRadius.circular(8),
             gradient: LinearGradient(
               begin: Alignment.centerLeft,
               end: Alignment.centerRight,

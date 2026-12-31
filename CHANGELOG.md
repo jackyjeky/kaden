@@ -6,6 +6,19 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+## [2.3.0] - 2026-12-31
+
+### Changed
+- Design system realigned to Strava's design language
+  (design-md/fitness/strava/DESIGN.md): color tokens (Strava Orange
+  #FC4C02 as the only accent, coal dark canvas #0F0F0F, warm/cool gray
+  surfaces, Strava ink text tokens), typography hierarchy per Strava
+  (hero stat 44pt/Black, stat number 17pt/Bold, stat label 11pt/
+  Semibold, body 15pt/Regular), Hanken Grotesk font substitution
+  (closest open match to Boathouse), radius scale (flat cards,
+  pill 500pt, soft 8pt for inputs/CTAs), frosted bottom nav replaced
+  by a flat bottom bar.
+
 ## [2.2.0] - 2026-12-31
 
 ### Fixed

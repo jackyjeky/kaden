@@ -65,7 +65,7 @@ class _WorkoutHubScreenState extends ConsumerState<WorkoutHubScreen> {
                   height: 4,
                   decoration: BoxDecoration(
                     color: p.border,
-                    borderRadius: BorderRadius.circular(999),
+                    borderRadius: BorderRadius.circular(500),
                   ),
                 ),
               ),
@@ -80,7 +80,7 @@ class _WorkoutHubScreenState extends ConsumerState<WorkoutHubScreen> {
                     height: 40,
                     decoration: BoxDecoration(
                       color: p.surfaceElevated,
-                      borderRadius: BorderRadius.circular(12),
+                      borderRadius: BorderRadius.circular(6),
                     ),
                     child: Icon(icon, color: KadenColors.primaryOrange),
                   ),
@@ -252,7 +252,7 @@ class _WorkoutHubScreenState extends ConsumerState<WorkoutHubScreen> {
                     const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
                 decoration: BoxDecoration(
                   color: KadenColors.workoutBlue.withValues(alpha: 0.16),
-                  borderRadius: BorderRadius.circular(999),
+                  borderRadius: BorderRadius.circular(500),
                 ),
                 child: const Text(
                   'FREE',
@@ -332,7 +332,7 @@ class _SportLaunchCard extends StatelessWidget {
                   height: 42,
                   decoration: BoxDecoration(
                     color: p.surfaceElevated,
-                    borderRadius: BorderRadius.circular(12),
+                    borderRadius: BorderRadius.circular(6),
                   ),
                   child: Icon(icon, color: p.textPrimary, size: 22),
                 ),
@@ -399,11 +399,11 @@ class _IntervalWorkoutCard extends StatelessWidget {
     return Material(
       color: p.surface,
       shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(16),
+        borderRadius: BorderRadius.circular(8),
         side: BorderSide(color: p.border, width: 1),
       ),
       child: InkWell(
-        borderRadius: BorderRadius.circular(16),
+        borderRadius: BorderRadius.circular(8),
         onTap: onTap,
         child: Container(
           width: 210,
