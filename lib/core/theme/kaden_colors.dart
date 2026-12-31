@@ -10,21 +10,25 @@ class KadenColors {
   static const Color orangeSoftDark = Color(0xFF2B1810);
   static const Color orangeSoftLight = Color(0xFFFFEFE8);
 
-  // Dark Mode (Default — Pure OLED Black)
+  // Dark Mode (Default — Pure OLED Black).
+  // Surface tokens follow BitChord's dark scheme (Theme.kt): pure black
+  // background, #0D0D0F surface, #1C1C1E surface variant, #2C2C2E outline.
   static const Color darkScaffold = Color(0xFF000000);
-  static const Color darkSurface = Color(0xFF161618);
-  static const Color darkSurfaceElevated = Color(0xFF1E1E22);
-  static const Color darkNavPill = Color(0xFF242428);
-  static const Color darkBorder = Color(0xFF2A2A2E);
+  static const Color darkSurface = Color(0xFF0D0D0F);
+  static const Color darkSurfaceElevated = Color(0xFF1C1C1E);
+  static const Color darkNavPill = Color(0xFF1C1C1E);
+  static const Color darkBorder = Color(0xFF2C2C2E);
   static const Color darkButtonBorder = Color(0xFF3A3A3E);
   static const Color darkTextPrimary = Color(0xFFFFFFFF);
 
-  // Light Mode
-  static const Color lightScaffold = Color(0xFFF5F5F7);
-  static const Color lightSurface = Color(0xFFFFFFFF);
-  static const Color lightSurfaceElevated = Color(0xFFECECF0);
-  static const Color lightBorder = Color(0xFFE2E2E7);
+  // Light Mode — BitChord's light scheme in Theme.kt (white background,
+  // #F7F7F9 surface, #F2F2F7 surface variant, #E5E5EA outline).
+  static const Color lightScaffold = Color(0xFFFFFFFF);
+  static const Color lightSurface = Color(0xFFF7F7F9);
+  static const Color lightSurfaceElevated = Color(0xFFF2F2F7);
+  static const Color lightBorder = Color(0xFFE5E5EA);
   static const Color lightTextPrimary = Color(0xFF111114);
+  static const Color lightTextSecondary = Color(0xFF6E6E73);
 
   // Shared muted label & semantic tokens
   static const Color mutedSlate = Color(0xFF8E8E93);
@@ -94,7 +98,7 @@ class KadenPalette {
     border: KadenColors.lightBorder,
     buttonBorder: KadenColors.lightBorder,
     textPrimary: KadenColors.lightTextPrimary,
-    textSecondary: KadenColors.mutedSlate,
+    textSecondary: KadenColors.lightTextSecondary,
     accent: KadenColors.primaryOrange,
     accentSecondary: KadenColors.secondaryCoral,
     accentSoft: KadenColors.orangeSoftLight,

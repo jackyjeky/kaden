@@ -34,11 +34,14 @@ class KadenTypography {
         ),
       );
 
+  // BitChord sets every weight one cut lighter than asked (its measured
+  // Apple Music correction): titles that ask for Bold draw Semibold.
+  // Applied here to Kaden's title/stat styles the same way.
   static TextStyle cardStat(Color color) => tabular(
         TextStyle(
           fontSize: 24,
           height: 1.12,
-          fontWeight: FontWeight.w700,
+          fontWeight: FontWeight.w600,
           letterSpacing: -0.5,
           color: color,
         ),
@@ -66,7 +69,7 @@ class KadenTypography {
   static TextStyle sectionTitle(Color color) => TextStyle(
         fontSize: 16,
         height: 1.25,
-        fontWeight: FontWeight.w700,
+        fontWeight: FontWeight.w600,
         letterSpacing: -0.2,
         color: color,
       );
@@ -74,15 +77,17 @@ class KadenTypography {
   static TextStyle cardTitle(Color color) => TextStyle(
         fontSize: 18,
         height: 1.25,
-        fontWeight: FontWeight.w700,
+        fontWeight: FontWeight.w600,
         letterSpacing: -0.3,
         color: color,
       );
 
+  // BitChord opens small body text up (+0.2/+0.3 tracking at 14–16sp).
   static TextStyle body(Color color) => TextStyle(
         fontSize: 14,
         height: 1.4,
         fontWeight: FontWeight.w400,
+        letterSpacing: 0.3,
         color: color,
       );
 
@@ -91,6 +96,7 @@ class KadenTypography {
         fontSize: 13,
         height: 1.35,
         fontWeight: FontWeight.w500,
+        letterSpacing: 0.3,
         color: color,
       );
 }

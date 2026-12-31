@@ -10,7 +10,8 @@ class KadenSpacing {
   static const double sectionGap = 12;
   static const double itemGap = 12;
   static const double cardPad = 16;
-  static const double cardRadius = 16;
+  // BitChord cards/sheets sit at 20–24dp; 16 read tight against them.
+  static const double cardRadius = 20;
   static const double pillRadius = 999;
 
   static BoxDecoration flatCard(KadenPalette p, {Color? fill}) {
@@ -161,15 +162,15 @@ class KadenTheme {
         contentPadding:
             const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
         border: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(12),
+          borderRadius: BorderRadius.circular(16),
           borderSide: BorderSide(color: p.border, width: 1),
         ),
         enabledBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(12),
+          borderRadius: BorderRadius.circular(16),
           borderSide: BorderSide(color: p.border, width: 1),
         ),
         focusedBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(12),
+          borderRadius: BorderRadius.circular(16),
           borderSide: BorderSide(color: p.accent, width: 1.4),
         ),
         hintStyle: TextStyle(color: p.textSecondary, fontSize: 14),
@@ -194,7 +195,7 @@ class KadenTheme {
         surfaceTintColor: Colors.transparent,
         elevation: 0,
         shape: const RoundedRectangleBorder(
-          borderRadius: BorderRadius.vertical(top: Radius.circular(22)),
+          borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
         ),
       ),
       dialogTheme: DialogThemeData(
@@ -202,7 +203,7 @@ class KadenTheme {
         surfaceTintColor: Colors.transparent,
         elevation: 0,
         shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(18),
+          borderRadius: BorderRadius.circular(24),
           side: BorderSide(color: p.border, width: 1),
         ),
       ),
