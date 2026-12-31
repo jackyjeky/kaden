@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'dart:io';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
+import 'package:package_info_plus/package_info_plus.dart';
 import 'package:path/path.dart' as p;
 import 'package:path_provider/path_provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -245,29 +246,48 @@ class DefaultUpdatePlatformClient implements UpdatePlatformClient {
 
   @override
   Future<InstalledAppInfo> getInstalledInfo() async {
-    if (!_isAndroid) {
-      return const InstalledAppInfo(versionName: kKadenFallbackVersion);
-    }
+    // Primary source is PackageInfo (works on every platform, no native
+    // channel to fail). The method channel only backfills the ABI list and
+    // versionCode on Android. The static fallback version is a last resort
+    // only: comparing against it when the real one is older silently hides
+    // every update, which is how this check used to dead-end.
+    String? versionName;
     try {
-      final raw = await _channel.invokeMapMethod<String, dynamic>(
-        'getInstalledInfo',
-      );
-      if (raw == null) {
-        return const InstalledAppInfo(versionName: kKadenFallbackVersion);
-      }
-      final abis = (raw['supportedAbis'] as List?)
-              ?.map((e) => e.toString())
-              .toList() ??
-          const <String>[];
-      return InstalledAppInfo(
-        versionName:
-            (raw['versionName'] as String?)?.trim() ?? kKadenFallbackVersion,
-        versionCode: (raw['versionCode'] as num?)?.toInt() ?? 1,
-        supportedAbis: abis,
-      );
+      final pkg = await PackageInfo.fromPlatform();
+      if (pkg.version.trim().isNotEmpty) versionName = pkg.version.trim();
     } catch (_) {
-      return const InstalledAppInfo(versionName: kKadenFallbackVersion);
+      // Fall through to the native channel / last-resort fallback below.
     }
+
+    var versionCode = 1;
+    var abis = const <String>[];
+    if (_isAndroid) {
+      try {
+        final raw = await _channel.invokeMapMethod<String, dynamic>(
+          'getInstalledInfo',
+        );
+        if (raw != null) {
+          versionName ??= (raw['versionName'] as String?)?.trim();
+          versionCode = (raw['versionCode'] as num?)?.toInt() ?? 1;
+          abis = (raw['supportedAbis'] as List?)
+                  ?.map((e) => e.toString())
+                  .toList() ??
+              const <String>[];
+        }
+      } catch (_) {
+        // Keep whatever PackageInfo gave us; ABIs stay empty and the asset
+        // picker falls back to universal.
+      }
+    }
+
+    return InstalledAppInfo(
+      versionName:
+          (versionName != null && versionName.isNotEmpty)
+              ? versionName
+              : kKadenFallbackVersion,
+      versionCode: versionCode,
+      supportedAbis: abis,
+    );
   }
 
   @override
@@ -285,7 +305,13 @@ class DefaultUpdatePlatformClient implements UpdatePlatformClient {
         throw const UpdateRateLimitedException();
       }
       if (res.statusCode < 200 || res.statusCode >= 300) return null;
-      final body = await utf8.decoder.bind(res).join();
+      // The body read needs its own timeout (AirBridge's HttpURLConnection
+      // readTimeout covers this): without it a stalled chunk leaves the
+      // manual check spinning forever instead of reporting offline.
+      final body = await utf8.decoder
+          .bind(res)
+          .join()
+          .timeout(const Duration(seconds: 8));
       final decoded = jsonDecode(body);
       if (decoded is! Map) return null;
       return AppUpdateInfo.fromGitHubJson(

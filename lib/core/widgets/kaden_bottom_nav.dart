@@ -1,9 +1,12 @@
+import 'dart:ui' as ui;
+
 import 'package:material_ui/material_ui.dart';
 import '../theme/kaden_colors.dart';
 
-/// Modern Strava-inspired 4-tab bottom navigation bar: Home, Maps, Workout, You.
-/// Active tab displays a rounded `#242428` pill capsule behind the `#FC4C02` icon
-/// with crisp white text underneath (in dark mode).
+/// 4-tab bottom navigation bar: Home, Maps, Workout, You.
+/// Frosted-glass bar (BitChord's Haze-style translucent blur over content)
+/// with a pill capsule behind the active tab's icon and a springy
+/// easeOutBack indicator motion.
 class KadenBottomNav extends StatelessWidget {
   final int currentIndex;
   final ValueChanged<int> onTap;
@@ -24,12 +27,21 @@ class KadenBottomNav extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final p = KadenPalette.of(context);
-    return DecoratedBox(
-      decoration: BoxDecoration(
-        color: p.isDark ? KadenColors.darkScaffold : p.surface,
-        border: Border(top: BorderSide(color: p.border, width: 0.8)),
-      ),
-      child: SafeArea(
+    return ClipRect(
+      child: BackdropFilter(
+        filter: ui.ImageFilter.blur(sigmaX: 18, sigmaY: 18),
+        child: DecoratedBox(
+          decoration: BoxDecoration(
+            color: (p.isDark ? KadenColors.darkScaffold : p.surface)
+                .withValues(alpha: 0.82),
+            border: Border(
+              top: BorderSide(
+                color: p.border.withValues(alpha: 0.7),
+                width: 0.8,
+              ),
+            ),
+          ),
+          child: SafeArea(
         top: false,
         child: SizedBox(
           height: 64,
@@ -48,7 +60,8 @@ class KadenBottomNav extends StatelessWidget {
                     mainAxisAlignment: MainAxisAlignment.center,
                     children: [
                       AnimatedContainer(
-                        duration: const Duration(milliseconds: 160),
+                        duration: const Duration(milliseconds: 240),
+                        curve: Curves.easeOutBack,
                         padding: const EdgeInsets.symmetric(
                           horizontal: 16,
                           vertical: 4,
@@ -81,6 +94,8 @@ class KadenBottomNav extends StatelessWidget {
                 ),
               );
             }),
+          ),
+          ),
           ),
         ),
       ),
