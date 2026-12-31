@@ -1,12 +1,9 @@
-import 'dart:ui' as ui;
-
 import 'package:material_ui/material_ui.dart';
 import '../theme/kaden_colors.dart';
 
 /// 4-tab bottom navigation bar: Home, Maps, Workout, You.
-/// Frosted-glass bar (BitChord's Haze-style translucent blur over content)
-/// with a pill capsule behind the active tab's icon and a springy
-/// easeOutBack indicator motion.
+/// Flat bottom bar (Strava design: no frosted blur, no alpha tint)
+/// with a pill capsule (radius 500) behind the active tab's icon.
 class KadenBottomNav extends StatelessWidget {
   final int currentIndex;
   final ValueChanged<int> onTap;
@@ -27,21 +24,17 @@ class KadenBottomNav extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final p = KadenPalette.of(context);
-    return ClipRect(
-      child: BackdropFilter(
-        filter: ui.ImageFilter.blur(sigmaX: 18, sigmaY: 18),
-        child: DecoratedBox(
-          decoration: BoxDecoration(
-            color: (p.isDark ? KadenColors.darkScaffold : p.surface)
-                .withValues(alpha: 0.82),
-            border: Border(
-              top: BorderSide(
-                color: p.border.withValues(alpha: 0.7),
-                width: 0.8,
-              ),
-            ),
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        color: p.scaffold,
+        border: Border(
+          top: BorderSide(
+            color: p.border.withValues(alpha: 0.7),
+            width: 0.8,
           ),
-          child: SafeArea(
+        ),
+      ),
+      child: SafeArea(
         top: false,
         child: SizedBox(
           height: 64,
@@ -68,7 +61,7 @@ class KadenBottomNav extends StatelessWidget {
                         ),
                         decoration: BoxDecoration(
                           color: selected ? p.navPill : Colors.transparent,
-                          borderRadius: BorderRadius.circular(999),
+                          borderRadius: BorderRadius.circular(500),
                         ),
                         child: Icon(
                           selected ? activeIcon : icon,
@@ -82,11 +75,10 @@ class KadenBottomNav extends StatelessWidget {
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                         style: TextStyle(
-                          fontSize: 11,
-                          fontWeight:
-                              selected ? FontWeight.w700 : FontWeight.w500,
+                          fontSize: 10,
+                          fontWeight: FontWeight.w600,
                           color: labelColor,
-                          letterSpacing: 0.1,
+                          letterSpacing: 0.2,
                         ),
                       ),
                     ],
@@ -94,8 +86,6 @@ class KadenBottomNav extends StatelessWidget {
                 ),
               );
             }),
-          ),
-          ),
           ),
         ),
       ),

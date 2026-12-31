@@ -153,12 +153,12 @@ class ActivityDetailScreen extends ConsumerWidget {
                           Material(
                             color: p.surface.withValues(alpha: 0.94),
                             shape: RoundedRectangleBorder(
-                              borderRadius: BorderRadius.circular(999),
+                              borderRadius: BorderRadius.circular(500),
                               side: BorderSide(color: p.border, width: 1),
                             ),
                             child: InkWell(
                               key: const Key('open_share_card_button'),
-                              borderRadius: BorderRadius.circular(999),
+                              borderRadius: BorderRadius.circular(500),
                               onTap: () => _openShareSheet(context, act, unit),
                               child: Padding(
                                 padding: const EdgeInsets.symmetric(
@@ -256,7 +256,7 @@ class ActivityDetailScreen extends ConsumerWidget {
                         ),
                         decoration: BoxDecoration(
                           color: KadenColors.primaryOrange,
-                          borderRadius: BorderRadius.circular(999),
+                          borderRadius: BorderRadius.circular(500),
                         ),
                         child: const Text(
                           'PR',

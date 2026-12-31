@@ -7,12 +7,13 @@ class KadenSpacing {
   KadenSpacing._();
 
   static const double screenH = 16;
-  static const double sectionGap = 12;
-  static const double itemGap = 12;
+  static const double sectionGap = 16;
+  static const double itemGap = 8;
   static const double cardPad = 16;
-  // BitChord cards/sheets sit at 20–24dp; 16 read tight against them.
-  static const double cardRadius = 20;
-  static const double pillRadius = 999;
+  // Strava radius scale: square (0pt) for flat cards;
+  // pill (500pt) for achievement badges / follow chip.
+  static const double cardRadius = 0;
+  static const double pillRadius = 500;
 
   static BoxDecoration flatCard(KadenPalette p, {Color? fill}) {
     return BoxDecoration(
@@ -128,7 +129,7 @@ class KadenTheme {
             letterSpacing: 0.1,
           ),
           shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(KadenSpacing.pillRadius),
+            borderRadius: BorderRadius.circular(8),
           ),
         ),
       ),
@@ -143,7 +144,7 @@ class KadenTheme {
             fontWeight: FontWeight.w600,
           ),
           shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(KadenSpacing.pillRadius),
+            borderRadius: BorderRadius.circular(8),
           ),
         ),
       ),
@@ -162,15 +163,15 @@ class KadenTheme {
         contentPadding:
             const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
         border: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(16),
+          borderRadius: BorderRadius.circular(8),
           borderSide: BorderSide(color: p.border, width: 1),
         ),
         enabledBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(16),
+          borderRadius: BorderRadius.circular(8),
           borderSide: BorderSide(color: p.border, width: 1),
         ),
         focusedBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(16),
+          borderRadius: BorderRadius.circular(8),
           borderSide: BorderSide(color: p.accent, width: 1.4),
         ),
         hintStyle: TextStyle(color: p.textSecondary, fontSize: 14),
@@ -195,7 +196,7 @@ class KadenTheme {
         surfaceTintColor: Colors.transparent,
         elevation: 0,
         shape: const RoundedRectangleBorder(
-          borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
+          borderRadius: BorderRadius.vertical(top: Radius.circular(8)),
         ),
       ),
       dialogTheme: DialogThemeData(
@@ -203,7 +204,7 @@ class KadenTheme {
         surfaceTintColor: Colors.transparent,
         elevation: 0,
         shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(24),
+          borderRadius: BorderRadius.circular(8),
           side: BorderSide(color: p.border, width: 1),
         ),
       ),
@@ -215,7 +216,7 @@ class KadenTheme {
           fontWeight: FontWeight.w500,
         ),
         behavior: SnackBarBehavior.floating,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(6)),
       ),
       dividerTheme: DividerThemeData(
         color: p.border,

@@ -283,7 +283,7 @@ class _RecordScreenState extends ConsumerState<RecordScreen>
                                       decoration: BoxDecoration(
                                         color: KadenColors.warning,
                                         borderRadius:
-                                            BorderRadius.circular(999),
+                                            BorderRadius.circular(500),
                                       ),
                                       child: const Text(
                                         'AUTO-PAUSED',
@@ -353,7 +353,7 @@ class _RecordScreenState extends ConsumerState<RecordScreen>
                       ),
                       decoration: BoxDecoration(
                         color: p.surface.withValues(alpha: 0.95),
-                        borderRadius: BorderRadius.circular(12),
+                        borderRadius: BorderRadius.circular(6),
                         border: Border.all(
                           color: activeCueText != null
                               ? KadenColors.workoutBlue
@@ -576,7 +576,7 @@ class _RecordScreenState extends ConsumerState<RecordScreen>
                                     ),
                                     decoration: BoxDecoration(
                                       color: p.surfaceElevated,
-                                      borderRadius: BorderRadius.circular(999),
+                                      borderRadius: BorderRadius.circular(500),
                                       border: Border.all(color: p.border),
                                     ),
                                     child: Text(
@@ -659,13 +659,13 @@ class _RecordScreenState extends ConsumerState<RecordScreen>
     required KadenPalette p,
   }) {
     return InkWell(
-      borderRadius: BorderRadius.circular(999),
+      borderRadius: BorderRadius.circular(500),
       onTap: onTap,
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
         decoration: BoxDecoration(
           color: active ? p.accentSoft : p.surface,
-          borderRadius: BorderRadius.circular(999),
+          borderRadius: BorderRadius.circular(500),
           border: Border.all(
             color: active ? KadenColors.primaryOrange : p.buttonBorder,
             width: 1,
@@ -897,7 +897,7 @@ class _SaveRunSheetState extends ConsumerState<_SaveRunSheet> {
                 height: 4,
                 decoration: BoxDecoration(
                   color: p.border,
-                  borderRadius: BorderRadius.circular(999),
+                  borderRadius: BorderRadius.circular(500),
                 ),
               ),
             ),

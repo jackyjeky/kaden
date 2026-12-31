@@ -41,7 +41,7 @@ class YearInSportSheet extends ConsumerWidget {
                 height: 4,
                 decoration: BoxDecoration(
                   color: p.border,
-                  borderRadius: BorderRadius.circular(999),
+                  borderRadius: BorderRadius.circular(500),
                 ),
               ),
             ),
@@ -190,7 +190,7 @@ class YearInSportSheet extends ConsumerWidget {
                       ),
                       decoration: BoxDecoration(
                         color: p.surfaceElevated,
-                        borderRadius: BorderRadius.circular(999),
+                        borderRadius: BorderRadius.circular(500),
                         border: Border.all(color: p.border),
                       ),
                       child: Text(
