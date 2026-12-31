@@ -115,3 +115,26 @@ jobs:
             release-output/SHA256SUMS.txt
           generate_release_notes: true
           make_latest: true
+
+  build-ios-simulator:
+    name: Build iOS Simulator
+    runs-on: macos-latest
+    timeout-minutes: 30
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Flutter (stable)
+        uses: subosito/flutter-action@v2
+        with:
+          channel: 'stable'
+          cache: true
+
+      - name: Install dependencies
+        run: flutter pub get
+
+      # Compile-only proof that the iOS target builds (no device, no signing):
+      # the simulator build exercises every plugin's iOS implementation.
+      - name: Build iOS simulator (no codesign)
+        run: flutter build ios --simulator --no-codesign
