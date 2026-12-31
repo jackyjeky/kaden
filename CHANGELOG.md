@@ -4,6 +4,42 @@ All notable changes to **Kaden** will be documented in this file.
 
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Fixed
+- Update checker: the GitHub release fetch now times out the response body
+  (was connect/headers only, so a stalled read left manual checks spinning),
+  and the installed version comes from PackageInfo instead of a hardcoded
+  fallback that could mask every update (#1).
+
+### Changed
+- UI surfaces, shapes and typography aligned to BitChord's design tokens
+  (surface ladder, 20dp cards, frosted bottom nav) (#1).
+
+## [2.1.2] - 2026-12-25
+
+### Removed
+- Sample-data factory and the "Load Sample Run" empty-state button.
+
+## [2.1.1] - 2026-12-25
+
+### Fixed
+- Map tiles: watermarked CARTO basemap replaced with free Esri World
+  Dark Gray / Street / Topo tiles; GPS status pill text truncation fixed.
+
+## [2.1.0] - 2026-12-25
+
+### Added
+- Native in-app GitHub Releases updater (check, download with progress,
+  install via FileProvider); repository references renamed to `kaden`.
+
+## [2.0.0] - 2026-12-25
+
+### Added
+- Real live GPS with hardened camera snap and last-known handling, dark
+  map redesign toward a modern Strava-like aesthetic, Kaden launcher icon,
+  in-app mark and README logo.
+
 ## [1.0.0] - 2026-12-25
 
 ### Added
